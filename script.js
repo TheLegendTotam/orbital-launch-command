@@ -418,7 +418,7 @@ function genEarth(){
 const pos=(lat,lon,r)=>{const ph=(lon+180)/360*Math.PI*2,th=(90-lat)/180*Math.PI;return new T.Vector3(-Math.cos(ph)*Math.sin(th)*r,Math.cos(th)*r,Math.sin(ph)*Math.sin(th)*r)};
 function sunLocal(now){const d=new Date(now),y0=Date.UTC(d.getUTCFullYear(),0,0),doy=(now-y0)/864e5,dec=-23.44*Math.cos(2*Math.PI/365*(doy+10)),hrs=d.getUTCHours()+d.getUTCMinutes()/60;return pos(dec,-(hrs-12)*15,1).normalize()}
 const EV='varying vec2 vUv;varying vec3 vN;varying vec3 vWN;varying vec3 vWP;void main(){vUv=uv;vN=normal;vWN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-const EF='uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;uniform vec3 sunW;varying vec2 vUv;varying vec3 vN;varying vec3 vWN;varying vec3 vWP;void main(){vec3 col=texture2D(day,vUv).rgb;float d=dot(normalize(vN),sun);float L=smoothstep(-.12,.28,d);vec3 lit=col*(.3+1.05*max(d,0.));vec3 dk=col*.2+vec3(0.,.03,.05);vec3 c=mix(dk,lit,L);c+=texture2D(night,vUv).rgb*(1.-L)*1.6;vec2 g=abs(fract(vec2(vUv.x*24.,vUv.y*12.))-.5);float ln=smoothstep(.475,.5,max(g.x,g.y));c+=vec3(.15,.8,.95)*ln*(.05+.2*(1.-L));vec3 V=normalize(cameraPosition-vWP);vec3 N=normalize(vWN);float f=pow(1.-max(dot(N,V),0.),3.);c+=vec3(.25,.65,1.)*f*.7;float ocean=step(col.r+col.g*.4,col.b*.95);c+=vec3(1.,.9,.75)*pow(max(dot(reflect(-sunW,N),V),0.),40.)*ocean*.6*L;gl_FragColor=vec4(c,1.);}';
+const EF='uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;uniform vec3 sunW;varying vec2 vUv;varying vec3 vN;varying vec3 vWN;varying vec3 vWP;void main(){vec3 col=texture2D(day,vUv).rgb;float d=dot(normalize(vN),sun);float L=smoothstep(-.12,.28,d);vec3 lit=col*(.3+1.05*max(d,0.));vec3 dk=col*.2+vec3(0.,.03,.05);vec3 c=mix(dk,lit,L);vec3 nl=texture2D(night,vUv).rgb;c+=nl*(1.-L)*(.45+1.8*smoothstep(.08,.45,nl.r-nl.b*.5));vec2 g=abs(fract(vec2(vUv.x*24.,vUv.y*12.))-.5);float ln=smoothstep(.475,.5,max(g.x,g.y));c+=vec3(.15,.8,.95)*ln*(.05+.2*(1.-L));vec3 V=normalize(cameraPosition-vWP);vec3 N=normalize(vWN);float f=pow(1.-max(dot(N,V),0.),3.);c+=vec3(.25,.65,1.)*f*.7;float ocean=step(col.r+col.g*.4,col.b*.95);c+=vec3(1.,.9,.75)*pow(max(dot(reflect(-sunW,N),V),0.),40.)*ocean*.6*L;gl_FragColor=vec4(c,1.);}';
 const CF='uniform sampler2D map;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vWN;varying vec3 vWP;void main(){float a=texture2D(map,vUv).r*.85;float L=smoothstep(-.1,.3,dot(normalize(vN),sun));gl_FragColor=vec4(mix(vec3(.05,.08,.12),vec3(1.),L),a*(.25+.75*L));}';
 const AV='varying vec3 vn;void main(){vn=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const AF='varying vec3 vn;void main(){float i=pow(.66-dot(vn,vec3(0.,0.,1.)),4.);gl_FragColor=vec4(vec3(.3,.75,1.)*i*1.4,1.);}';
@@ -428,6 +428,11 @@ function initGlobe(){
  const tx=genEarth(),tex=c=>{const t=new T.CanvasTexture(c);t.anisotropy=r.capabilities.getMaxAnisotropy();return t};
  const earth=new T.Group();sc.add(earth);
  const eU={day:{value:tex(tx.day)},night:{value:tex(tx.night)},sun:{value:new T.Vector3(1,0,0)},sunW:{value:new T.Vector3(1,0,0)}};
+ /* real Earth: NASA Blue Marble (December) by day and Black Marble city lights by night, served from img/.
+    The generated textures above stay as a fallback if an image cannot load. */
+ {let pend=2;const done=()=>{if(--pend==0)$('#gload').hidden=true},ld=new T.TextureLoader();
+  for(const[k,u]of[['day','img/earth-day.jpg'],['night','img/earth-night.jpg']])ld.load(u,t=>{t.anisotropy=r.capabilities.getMaxAnisotropy();eU[k].value.dispose();eU[k].value=t;done()},undefined,done);
+  setTimeout(()=>{pend=-1;$('#gload').hidden=true},6000)}
  earth.add(new T.Mesh(new T.SphereGeometry(1,128,96),new T.ShaderMaterial({uniforms:eU,vertexShader:EV,fragmentShader:EF})));
  const cU={map:{value:tex(tx.cloud)},sun:{value:new T.Vector3(1,0,0)}},cloud=new T.Mesh(new T.SphereGeometry(1.012,96,64),new T.ShaderMaterial({uniforms:cU,vertexShader:EV,fragmentShader:CF,transparent:true,depthWrite:false}));earth.add(cloud);
  sc.add(new T.Mesh(new T.SphereGeometry(1.16,64,48),new T.ShaderMaterial({vertexShader:AV,fragmentShader:AF,side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false})));
@@ -519,7 +524,6 @@ function initGlobe(){
    m.b.style.transform=`translate(${x.toFixed(1)}px,${(y-6).toFixed(1)}px)`;m.b.style.opacity=face>.15?Math.min(1,(face-.15)*5)*m.pop:0;m.b.style.visibility=face>.15?'visible':'hidden';m.b.style.zIndex=Math.round(face*100);m.b.classList.toggle('hv',hov==k)}
   r.render(sc,cam);
  }
- $('#gload').hidden=true;
  return{frame,focus,fly,labels,clearT:()=>tgt=null};
 }
 function select(k){site=k&&site==k?null:k;renderList();if(G){if(site)G.focus(site);else G.clearT()}}

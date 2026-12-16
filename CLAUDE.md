@@ -27,7 +27,8 @@ A sci-fi "command bridge" page with a spinning 3D Earth: launch sites rise off t
 - Plain HTML + CSS + vanilla JavaScript. No frameworks, no bundler.
 - **Three.js r128**, self-hosted as `vendor/three-r128.min.js` (MIT, licence in `vendor/LICENSE-three.txt`). It is byte-identical to the npm package `three@0.128.0` (verified against the registry's sha512 integrity). If it is ever upgraded, verify the new file the same way and keep the licence alongside it.
 - **Fonts:** self-hosted Chakra Petch (400–700) and Share Tech Mono (`fonts/`, Latin + Latin Extended, `.woff2`) under the SIL OFL 1.1. The licence files must stay alongside the fonts.
-- **Coastlines:** `data/land.js`, loaded before `script.js`. It was rasterised from Natural Earth `ne_50m_land` (public domain) with a one-off script that is not kept in the repo; to rebuild it, scan-fill the polygons at 1440x720 cells (cell centres, even-odd rule) and run-length encode each row (base 36, starting with water). `landAt(lon,lat)` in `script.js` reads it.
+- **Earth imagery:** `img/earth-day.jpg` (NASA Blue Marble: Next Generation, December 2004, `world.topo.200412.3x5400x2700.jpg`, resized to 4096x2048, JPEG q84, about 825 KB) and `img/earth-night.jpg` (NASA Black Marble 2016 `BlackMarble_2016_01deg.jpg`, resized to 2048x1024, about 130 KB). Both are public domain from science.nasa.gov; NASA asks for the credit "NASA Earth Observatory" (in the footer). Clouds are still generated in the page.
+- **Coastlines (fallback):** `data/land.js`, loaded before `script.js`. It was rasterised from Natural Earth `ne_50m_land` (public domain) with a one-off script that is not kept in the repo; to rebuild it, scan-fill the polygons at 1440x720 cells (cell centres, even-odd rule) and run-length encode each row (base 36, starting with water). `landAt(lon,lat)` in `script.js` reads it.
 - **Data:** a built-in schedule snapshot inside `script.js` (Dec 15, 2026, from Space Launch Live and SpaceNexus, credited in the footer). There is no live data feed.
 - **Local dev server:** `dev/serve.mjs`, Node built-ins only, git-ignored and never deployed.
 
@@ -38,6 +39,7 @@ index.html        Markup, CSP + referrer meta tags, footer credits
 styles.css        @font-face rules, then all page styles (CSS custom properties in :root)
 script.js         All behaviour (classic script, loaded after three)
 vendor/           three-r128.min.js + LICENSE-three.txt
+img/              earth-day.jpg + earth-night.jpg (NASA, public domain)
 data/land.js      LAND_RLE: 0.25° land mask (run-length encoded) from Natural Earth 1:50m land, public domain
 fonts/            9 woff2 files + OFL-ChakraPetch.txt + OFL-ShareTechMono.txt
 .gitignore        Secrets, logs, OS/editor files, dev/, .claude/, CLAUDE.local.md, node_modules/
@@ -62,7 +64,7 @@ dev/serve.mjs     Local-only preview server (git-ignored)
 
 - Nothing in this project can bill anyone: no backend, database, analytics, API keys or payment-linked service.
 - **No paid or metered service without the owner's explicit approval**, and only free tiers with a hard cap that fails closed.
-- **Keep the repo public** (Pages on a private repo needs a paid plan). No Git LFS, Packages or Codespaces. Keep the published site under 5 MB (currently about 1 MB, mostly Three.js).
+- **Keep the repo public** (Pages on a private repo needs a paid plan). No Git LFS, Packages or Codespaces. Keep the published site under 5 MB (currently about 2 MB: Three.js plus the two NASA images).
 
 ## Local development
 
@@ -83,4 +85,5 @@ Run it from the project folder, then open http://localhost:8766/ and press Ctrl+
 - **Launch-row cards show the country flag and name** (Dec 15, 2026).
 - **All other rockets detailed** (Dec 15, 2026): the old flat builder was replaced by `buildGen()`, which reads each spec in `R` (stages `st`, fairing `fa`, boosters `bo`, `legs`/`fins`) plus `x`: engine layout `en` (`lay` = rings of `[count, radius]`), booster nozzles `boEn`, a painted national `flag` on stage `flagSeg`, and `soot` for reusable boosters. It adds panel seams, weathering, raceways, real engine counts (Electron 9, Long March 10A 7, Hyperbola-3 9), booster nose cones, and folded legs plus grid fins on reusable rockets. Ariane 62 has no flag because `FLAGS` has no EU flag. A new rocket only needs a spec (with `x`) in `R` and its API names in the alias tables.
 - **Flag hexagons and liftoff on the globe** (Dec 15, 2026): each globe hexagon shows its country's flag behind the launch count (set as the CSS variable `--fl` from JS, so no inline style in markup), with the old colour kept as the border: cyan normally, amber for the next launch, white when selected, and pulsing red (`.live`) from T-10 min to T+10 min. At T-0 the rocket climbs off its pad, pitches over (east; south from Vandenberg) and arcs into space with a fading exhaust trail (`flyStep()` in `initGlobe`). While a launch is within 10 minutes after T-0 the climb replays every 25 s so late visitors still see it (not for reduced-motion visitors).
+- **NASA Earth imagery** (Dec 16, 2026): the generated globe looked fuzzy (1024x512) and its colours were invented, so the day and night maps are now NASA images, loaded with `THREE.TextureLoader` from `img/` (same origin, allowed by `img-src 'self'`). The generated textures are built first and stay as the fallback if an image fails; the loading overlay waits for the images, up to 6 s. The night shader keeps only the warm city lights from Black Marble plus a faint moonlit land tint.
 - **Holiday decorations are date-limited** (Dec 15, 2026), ported from `pixel-launch-control` but drawn smooth instead of pixel art: draped C9 bulbs around the globe frame (`.xlights`, redrawn by a ResizeObserver, seeded so the string hangs the same way every visit, steady glow), a Santa hat on the O of "Orbital" (`.hat`, tip flopping left), a snowdrift under the title (`.drift`) and snowfall behind the header (`.snow`, still for reduced-motion visitors). Shown only Dec 1 to Jan 6 by the visitor's local date. To retire them for good, delete the `holiday decorations` section at the end of `script.js` and its CSS block at the end of `styles.css`.

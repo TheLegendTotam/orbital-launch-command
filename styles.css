@@ -65,6 +65,7 @@ h1 b{color:var(--glow)}
 .gl .hx::after{background:radial-gradient(circle,rgba(0,0,0,.5) 0,rgba(0,0,0,.18) 45%,transparent 70%)}
 .gl .gn{display:none;white-space:nowrap;font-size:14px;font-weight:600;padding:3px 10px;background:rgba(6,16,24,.9);border:1px solid var(--glow);color:var(--ink)}
 .gl:hover .gn,.gl:focus-visible .gn,.gl.on .gn,.gl.hv .gn{display:block}
+.gl:hover,.gl:focus-visible,.gl.on,.gl.hv{z-index:300!important}
 .gl.nx .hx{background:var(--amb)}.gl.nx .gn{border-color:var(--amb)}
 .gl.live .hx{background:var(--red);animation:hxlive 1s ease-in-out infinite}.gl.live .gn{border-color:var(--red)}
 @keyframes hxlive{50%{background:#ffd0c8}}

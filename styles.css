@@ -58,11 +58,16 @@ h1 b{color:var(--glow)}
 .ctl .btn{min-height:40px;padding:6px 14px;font-size:14px}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--glow);font-weight:600;z-index:4;text-align:center;padding:20px}
 #glabels{position:absolute;inset:0;z-index:2;pointer-events:none}
-.gl{position:absolute;left:0;top:0;pointer-events:auto;background:none;border:0;padding:0;display:flex;align-items:center;gap:6px;min-width:34px;min-height:34px;margin:-17px 0 0 -17px;will-change:transform}
-.gl .hx{width:30px;height:30px;display:grid;place-items:center;font:600 14px/1 var(--m);color:#04141b;background:var(--glow);clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);box-shadow:0 0 12px var(--glow)}
+.gl{position:absolute;left:0;top:0;pointer-events:auto;background:none;border:0;padding:0;display:flex;align-items:center;gap:6px;min-width:34px;min-height:34px;margin:-17px 0 0 -18px;will-change:transform}
+.gl .hx{position:relative;isolation:isolate;width:36px;height:31px;display:grid;place-items:center;font:700 15px/1 var(--m);color:#fff;text-shadow:0 0 2px #000,0 0 4px #000,0 1px 1px #000;background:var(--glow);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.gl .hx::before,.gl .hx::after{content:"";position:absolute;inset:3px;z-index:-1;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.gl .hx::before{background:#0b141c var(--fl,none) center/100% 100% no-repeat;image-rendering:pixelated}
+.gl .hx::after{background:radial-gradient(circle,rgba(0,0,0,.5) 0,rgba(0,0,0,.18) 45%,transparent 70%)}
 .gl .gn{display:none;white-space:nowrap;font-size:14px;font-weight:600;padding:3px 10px;background:rgba(6,16,24,.9);border:1px solid var(--glow);color:var(--ink)}
 .gl:hover .gn,.gl:focus-visible .gn,.gl.on .gn,.gl.hv .gn{display:block}
 .gl.nx .hx{background:var(--amb)}.gl.nx .gn{border-color:var(--amb)}
+.gl.live .hx{background:var(--red);animation:hxlive 1s ease-in-out infinite}.gl.live .gn{border-color:var(--red)}
+@keyframes hxlive{50%{background:#ffd0c8}}
 .gl.on .hx{background:#fff}
 .sp{display:flex;flex-direction:column;max-height:min(74vh,700px);min-height:400px;padding:16px 0 0}
 .sp .hd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:0 18px 12px;border-bottom:1px solid var(--edge)}

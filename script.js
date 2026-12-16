@@ -435,8 +435,26 @@ function initGlobe(){
  sc.add(new T.AmbientLight('#9cc4d8',.65));const dl=new T.DirectionalLight('#ffffff',1.1);dl.position.set(2,3,5);sc.add(dl);envFor(r,sc);
  const rings=[];for(const[rad,rx,rz,op]of[[1.55,1.15,.3,.22],[1.75,1.35,-.5,.12]]){const m=new T.Mesh(new T.RingGeometry(rad,rad+.004,160),new T.MeshBasicMaterial({color:'#3fe0ff',transparent:true,opacity:op,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.set(rx,0,rz);sc.add(m);
   const sat=new T.Mesh(new T.SphereGeometry(.012,8,8),new T.MeshBasicMaterial({color:'#bff6ff'}));m.add(sat);rings.push({m,sat,rad,sp:.25+rings.length*.15})}
+ /* liftoff: the rocket climbs off its pad, pitches over (east, or south from Vandenberg) and arcs
+    up into space, leaving a glowing exhaust trail that fades once it is gone */
+ function ascentDir(S,g){const n=pos(S.lat,S.lon,1),d=S==SITES.vsfb?pos(S.lat-.1,S.lon,1):pos(S.lat,S.lon+.1,1);return d.sub(n).applyQuaternion(g.quaternion.clone().invert()).setY(0).normalize()}
+ const FLY=18,FADE=3.5,Y=new T.Vector3(0,1,0);
+ const path=(f,s,o)=>{const a=.42*(1-Math.pow(1-s,2.2)),th=.55*Math.pow(s,2.4),R_=1+a;return o.set(f.x*Math.sin(th)*R_,Math.cos(th)*R_-1,f.z*Math.sin(th)*R_)};
+ const TRV='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+ const TRF='uniform float op;varying vec2 vUv;void main(){float a=pow(vUv.x,1.4)*op;vec3 c=mix(vec3(1.,.42,.1),vec3(1.,.95,.8),pow(vUv.x,8.));gl_FragColor=vec4(c*a,1.);}';
+ class Arc extends T.Curve{constructor(f,s){super();this.f=f;this.s=s}getPoint(v,o=new T.Vector3()){return path(this.f,v*this.s,o)}}
+ const P1=new T.Vector3(),P2=new T.Vector3();
+ function flyStep(k,m,dt,t){const F=m.f;F.u+=dt;const s=Math.min(1,Math.pow(F.u/FLY,1.5)),rk=m.rk,ud=rk.userData;
+  m.holder.position.set(0,0,0);m.holder.rotation.y=0;m.holder.scale.setScalar(1);
+  if(s<1){path(m.dir,s,P1);path(m.dir,Math.min(1,s+.003),P2);rk.position.copy(P1);rk.quaternion.setFromUnitVectors(Y,P2.sub(P1).normalize());
+   rk.scale.setScalar(F.sc*(1-.45*s)*(s>.9?(1-s)*10:1));ud.fl.visible=true;for(const f of ud.fl.children)f.scale.y=ud.h*(.35+.5*s)*(f.userData.k||1)*(.85+Math.random()*.3)}
+  else{rk.visible=false;F.end=F.end||F.u}
+  if(F.tr)F.tr.geometry.dispose();else{F.tr=new T.Mesh(undefined,new T.ShaderMaterial({uniforms:{op:{value:1}},vertexShader:TRV,fragmentShader:TRF,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.g.add(F.tr)}
+  F.tr.geometry=new T.TubeGeometry(new Arc(m.dir,Math.max(.001,s)),72,.0038,6,false);
+  const fo=F.end?1-(F.u-F.end)/FADE:1;F.tr.material.uniforms.op.value=Math.max(0,fo)*.9;
+  if(fo<=0){m.g.remove(F.tr);F.tr.geometry.dispose();F.tr.material.dispose();m.f=null;m.pop=0;m.dl=t;m.rid=null;setRk(k)}}
  /* markers */
- const M={},hits=[],up=new T.Vector3(0,1,0),cL=new T.Color('#3fe0ff'),cA=new T.Color('#ffb43a'),cW=new T.Color('#ffffff');let ii=0;
+ const M={},hits=[],up=new T.Vector3(0,1,0),cL=new T.Color('#3fe0ff'),cA=new T.Color('#ffb43a'),cW=new T.Color('#ffffff'),cR=new T.Color('#ff4d3d');let lastLv=-9;let ii=0;
  const lab=$('#glabels');
  for(const k in SITES){const S=SITES[k],n=pos(S.lat,S.lon,1),g=new T.Group();g.position.copy(n);g.quaternion.setFromUnitVectors(up,n.clone().normalize());
   const add=m=>{g.add(m);return m},bm=o=>new T.MeshBasicMaterial({color:'#3fe0ff',transparent:true,opacity:o,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false});
@@ -447,7 +465,8 @@ function initGlobe(){
   const hit=add(new T.Mesh(new T.SphereGeometry(.06,8,8),new T.MeshBasicMaterial({visible:false})));hit.position.y=.06;hit.userData.k=k;hits.push(hit);
   earth.add(g);
   const b=document.createElement('button');b.className='gl';b.dataset.s=k;b.innerHTML=`<i class="hx"></i><span class="gn">${flag(S.cc)}${esc(S.n)}</span>`;lab.appendChild(b);
-  M[k]={g,ring,pulse,beam,holder,b,rk:null,rid:null,pop:0,dl:.4+ii*.12,fly:0,ph:ii++*1.7,o:null}}
+  if(hasFlag(S.cc))b.firstChild.style.setProperty('--fl',`url("${flagURL(S.cc)}")`);
+  M[k]={g,ring,pulse,beam,holder,b,rk:null,rid:null,pop:0,dl:.4+ii*.12,f:null,last:-99,live:0,dir:ascentDir(S,g),ph:ii++*1.7,o:null}}
  lab.addEventListener('click',e=>{const b=e.target.closest('.gl');if(b)select(b.dataset.s)});
  function setRk(k){const m=M[k],nx=upNext(k),s=R[nx.r];if(m.rid==nx.r&&m.rk)return;if(m.rk)m.holder.remove(m.rk);const rk=makeRocket(s),H=.05+.07*Math.sqrt(s.hm/123);rk.scale.setScalar(H/rk.userData.h);m.holder.add(rk);m.rk=rk;m.rid=nx.r;m.H=H}
  for(const k in M)setRk(k);
@@ -465,7 +484,11 @@ function initGlobe(){
   up:(tap,e)=>{dragging=false;if(!tap)return;const b=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);const h=rc.intersectObjects(hits)[0];if(h)select(h.object.userData.k)}});
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
  function focus(k){const n=pos(SITES[k].lat,SITES[k].lon,1),ty=Math.atan2(-n.x,n.z),tp=Math.atan2(n.y,Math.hypot(n.x,n.z));tgt={y:yaw+wrap(ty-yaw),p:Math.max(-1.25,Math.min(1.25,tp-.12))}}
- function fly(k){const m=M[k];if(m)m.fly=.001}
+ function fly(k,t){const m=M[k];if(!m||m.f||!m.rk)return;m.f={u:0,sc:m.rk.scale.x,end:0,tr:null};m.last=t??clock}
+ let clock=0;
+ /* a station is live from T-10 min to T+10 min; while the rocket is in that window after T-0 the climb
+    replays every 25 s, so a visitor who arrives a few minutes late still sees it leave */
+ function liveState(k,now){let st=0;for(const l of L)if(l.s==k&&l.t){const d=now-l.t;if(d>=0&&d<6e5)return 2;if(d<0&&d>-6e5)st=1}return st}
  const V=new T.Vector3(),Wn=new T.Vector3(),tmpQ=new T.Quaternion();
  function frame(dt,now,t){
   fit(r,cam,el);
@@ -479,12 +502,15 @@ function initGlobe(){
   tmpQ.setFromAxisAngle(up,-cloud.rotation.y);cU.sun.value.copy(s).applyQuaternion(tmpQ);
   for(const g of rings){g.m.rotation.z+=dt*.03;const a=t*g.sp;g.sat.position.set(Math.cos(a)*g.rad,Math.sin(a)*g.rad,0)}
   const nx=nextL(),W_=r._w,H_=r._h;
-  for(const k in M){const m=M[k],isN=nx&&nx.s==k,on=site==k||hov==k,col=on?cW:isN?cA:cL;
+  clock=t;const lv=t-lastLv>.5;if(lv)lastLv=t;
+  for(const k in M){const m=M[k];if(lv){m.live=liveState(k,Date.now());m.b.classList.toggle('live',m.live>0)}
+   const isN=nx&&nx.s==k,on=site==k||hov==k,col=on?cW:m.live?cR:isN?cA:cL;
    if(m.pop<1&&t>m.dl)m.pop=Math.min(1,m.pop+dt*1.4);
    const e=m.pop<1?1+2.7*(m.pop-1)**3+1.7*(m.pop-1)**2:1;
    let lift=.004+(on?.03:0)+Math.sin(t*2+m.ph)*.003;
-   if(m.fly>0){m.fly+=dt;lift+=m.fly*m.fly*.12;m.rk.userData.fl.visible=true;for(const f of m.rk.userData.fl.children)f.scale.y=m.rk.userData.h*.35*(f.userData.k||1)*(.85+Math.random()*.3);if(m.fly>2.6){m.fly=0;m.pop=0;m.dl=0;m.rk.userData.fl.visible=false;m.rid=null;setRk(k)}}
-   m.holder.position.y+=(lift-m.holder.position.y)*Math.min(1,dt*6);m.holder.scale.setScalar(Math.max(.001,e));m.holder.rotation.y+=dt*.6;
+   if(m.live==2&&!m.f&&!RM&&t-m.last>25&&m.pop>=1)fly(k,t);
+   if(m.f)flyStep(k,m,dt,t);
+   else{m.holder.position.y+=(lift-m.holder.position.y)*Math.min(1,dt*6);m.holder.scale.setScalar(Math.max(.001,e));m.holder.rotation.y+=dt*.6}
    m.ring.material.color.copy(col);m.beam.material.color.copy(col);m.pulse.material.color.copy(col);
    m.beam.material.opacity=(on?.7:isN?.55:.3)*m.pop;m.beam.scale.y=on?1.4:1;m.beam.position.y=.11*m.beam.scale.y;
    const pp=((t*.7+m.ph)%1);m.pulse.scale.setScalar(1+pp*(isN||on?3.2:1.6));m.pulse.material.opacity=(1-pp)*(isN||on?.9:.4)*m.pop;

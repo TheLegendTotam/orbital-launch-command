@@ -629,4 +629,63 @@ else setTimeout(()=>{
  if(cur&&!PD)openDetail(cur);
  if(view=='lineup')route();
 },40);
+
+/* ---------- holiday decorations: only from Dec 1 to Jan 6 (visitor's local date), so nothing needs removing after the season ---------- */
+/* Same ideas as pixel-launch-control (draped C9 bulbs, Santa hat, snowdrift, snowfall), drawn smooth to suit this site. */
+{
+ const d=new Date();
+ if(d.getMonth()==11||(d.getMonth()==0&&d.getDate()<=6)){
+  const DPR=Math.min(2,devicePixelRatio||1),cv=(cls)=>{const c=document.createElement('canvas');c.className=cls;c.setAttribute('aria-hidden','true');return c};
+  const fit2=(c,w,h)=>{c.width=Math.round(w*DPR);c.height=Math.round(h*DPR);c.style.width=w+'px';c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);return g};
+  // C9 bulbs on a loosely draped wire around the globe frame. Clip points, sag, spacing and tilt vary a little (seeded, so the
+  // string hangs the same way every visit). Bulbs stand upright along the top and hang down the sides and bottom. Steady glow, no blinking.
+  const box=$('#gbox'),gx=box.parentElement,lc=cv('xlights'),M=24;box.after(lc);gx.classList.add('xmas');
+  const COL=[['#ff4a3d','#ffb3a8','#b3241c'],['#ffb52e','#ffe6a0','#c27a10'],['#3fe06a','#b8ffc8','#1f9a3e'],['#4a8cff','#b9d4ff','#2552b8'],['#ff7a2e','#ffc9a0','#b84a12']];
+  const bulb=(g,[B,H,S])=>{const gr=g.createLinearGradient(-5,0,5,0);gr.addColorStop(0,H);gr.addColorStop(.35,B);gr.addColorStop(1,S);
+   g.fillStyle=gr;g.beginPath();g.moveTo(-4.2,-4);g.bezierCurveTo(-5.6,-8.5,-3.4,-14.5,0,-18.5);g.bezierCurveTo(3.4,-14.5,5.6,-8.5,4.2,-4);g.closePath();g.fill();
+   g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(-1.9,-10,.9,3.2,.15,0,Math.PI*2);g.fill();
+   const sk=g.createLinearGradient(-3,0,3,0);sk.addColorStop(0,'#3d7a48');sk.addColorStop(1,'#1b3d22');g.fillStyle=sk;g.fillRect(-3,-4.6,6,4.8);
+   g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-3,-2.6,6,.8)};
+  const drawLights=()=>{if(!box.offsetWidth)return;
+   const W=box.offsetWidth+2*M,H=box.offsetHeight+2*M,g=fit2(lc,W,H),e=M+2,bulbs=[];
+   // sides: start, end, sag direction, sag depth, bulb "up" angle (0 = upright)
+   const SIDES=[[[e,e],[W-e,e],[0,1],3,0],[[W-e,e],[W-e,H-e],[1,0],5,Math.PI],[[W-e,H-e],[e,H-e],[0,1],10,Math.PI],[[e,H-e],[e,e],[-1,0],5,Math.PI]];
+   let n0=0;g.lineWidth=1.6;g.strokeStyle='#1f4226';g.lineCap='round';
+   SIDES.forEach(([[x0,y0],[x1,y1],[sx,sy],D,up],si)=>{
+    const len=Math.hypot(x1-x0,y1-y0),n=Math.max(2,Math.round(len/34)),T=[0];
+    for(let k=1;k<n;k++)T.push((k+(hash(k,si+9)-.5)*.5)/n);T.push(1);
+    for(let k=0;k<n;k++){const t0=T[k],t1=T[k+1],dd=D*(.6+.8*hash(k,si+3)),at=f=>{const t=t0+(t1-t0)*f,o=dd*Math.sin(Math.PI*f);return[x0+(x1-x0)*t+sx*o,y0+(y1-y0)*t+sy*o]};
+     g.beginPath();for(let j=0;j<=24;j++){const[x,y]=at(j/24);j?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();   // wire
+     const[bx,by]=at(.5+(hash(k,si+17)-.5)*.3);bulbs.push([bx,by,up+(hash(k,si+29)-.5)*.6,(n0+k)%COL.length])}
+    n0+=n});
+   for(const[x,y,an,ci]of bulbs){const cx=x-Math.sin(an)*10,cy=y-Math.cos(an)*10,rg=g.createRadialGradient(cx,cy,0,cx,cy,15);   // soft glow around the glass
+    rg.addColorStop(0,COL[ci][0]+'55');rg.addColorStop(1,COL[ci][0]+'00');g.fillStyle=rg;g.fillRect(cx-15,cy-15,30,30)}
+   for(const[x,y,an,ci]of bulbs){g.save();g.translate(x,y);g.rotate(-an);bulb(g,COL[ci]);g.restore()}
+  };
+  if(window.ResizeObserver)new ResizeObserver(drawLights).observe(box);else{drawLights();addEventListener('resize',drawLights)}
+  // Santa hat on the O of "Orbital"; its tip flops to the left so the rest of the word stays clear (drawn in a 16x12 grid, scaled up)
+  const h1=$('h1'),hat=cv('hat');hat.width=128;hat.height=96;const hg=hat.getContext('2d');h1.prepend(hat);hg.scale(8,8);   // size comes from CSS (em), so it scales with the title
+  const red=hg.createLinearGradient(3,0,15,0);red.addColorStop(0,'#ff5a4a');red.addColorStop(.4,'#d42a2a');red.addColorStop(1,'#9e1b1b');
+  hg.fillStyle=red;hg.beginPath();hg.moveTo(4,9.8);hg.bezierCurveTo(4.2,5,5.2,1.2,8,.5);hg.bezierCurveTo(11.6,-.2,14.6,4,15,9.8);hg.closePath();hg.fill();
+  hg.beginPath();hg.moveTo(7.8,.6);hg.quadraticCurveTo(3.2,.6,1.5,5.4);hg.quadraticCurveTo(3.4,3.6,6.8,3.8);hg.closePath();hg.fill();   // floppy tip
+  hg.fillStyle='rgba(255,255,255,.18)';hg.beginPath();hg.moveTo(5.4,9);hg.bezierCurveTo(5.4,5.5,6,3,7.4,1.6);hg.lineTo(7.9,2.1);hg.bezierCurveTo(6.8,3.6,6.4,6,6.5,9);hg.fill();
+  const fur=(x,y,r)=>{const fg=hg.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);fg.addColorStop(0,'#ffffff');fg.addColorStop(.7,'#f1f5f9');fg.addColorStop(1,'#c3cfdb');hg.fillStyle=fg;hg.beginPath();hg.arc(x,y,r,0,Math.PI*2);hg.fill()};
+  for(let x=2.6;x<=15.4;x+=1.1)fur(x,10.4+(hash(x*10|0,5)-.5)*.3,1.35);
+  fur(1.7,6.3,1.5);   // pompom
+  // a snowdrift under the title, and gentle snowfall behind the header
+  const top=$('.top'),dr=cv('drift'),sc=cv('snow');h1.after(dr);top.prepend(sc);
+  let F=[],W=0,H=0,sx=null;
+  const drift=()=>{const w=Math.max(24,h1.offsetWidth),g=fit2(dr,w,18),hgt=x=>(10+Math.sin(x*.03)*4.2+Math.sin(x*.0103+2)*2.7)*Math.min(1,x/18,(w-x)/18);
+   const gr=g.createLinearGradient(0,0,0,18);gr.addColorStop(0,'#ffffff');gr.addColorStop(.6,'#e4edf5');gr.addColorStop(1,'#b9c9da');
+   g.fillStyle=gr;g.beginPath();g.moveTo(0,18);for(let x=0;x<=w;x+=2)g.lineTo(x,18-Math.max(0,hgt(x)));g.lineTo(w,18);g.closePath();g.fill();
+   g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1;g.beginPath();for(let x=0;x<=w;x+=2){const y=18-Math.max(0,hgt(x))+.5;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+  const draw=()=>{sx.clearRect(0,0,W,H);for(const f of F){sx.fillStyle=f.b?'rgba(255,255,255,.95)':'rgba(214,228,242,.7)';sx.beginPath();sx.arc(f.x+Math.sin(f.p)*3.6,f.y,f.b?2.2:1.3,0,Math.PI*2);sx.fill()}};
+  const size=()=>{W=top.clientWidth;H=top.clientHeight;sx=fit2(sc,W,H);
+   F=Array.from({length:Math.min(70,Math.round(W*H/900))},()=>({x:Math.random()*W,y:Math.random()*H,v:.18+Math.random()*.48,p:Math.random()*6,b:Math.random()<.25}));
+   drift();draw()};
+  const fall=()=>{for(const f of F){f.y+=f.v;f.p+=.03;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}}draw();requestAnimationFrame(fall)};
+  size();if(!RM)requestAnimationFrame(fall);
+  let rz=0;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(size)});
+ }
+}
 }

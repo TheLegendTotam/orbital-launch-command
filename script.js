@@ -234,30 +234,19 @@ function dragger(el,on){const pts=new Map();let moved=0;
 }
 
 /* ---------- earth texture ---------- */
-const B=[[85,[[-90,-62],[-60,-20],[12,28],[45,62]]],[80,[[-120,-75],[-72,-18],[52,68],[92,108]]],[75,[[-125,-80],[-58,-20],[66,180]]],
-[70,[[-180,-168],[-166,-140],[-140,-62],[-55,-20],[12,180]]],[65,[[-166,-140],[-140,-95],[-78,-62],[-50,-42],[-24,-13],[5,18],[25,180]]],
-[60,[[-165,-95],[-80,-58],[-6,0],[8,18],[22,140],[155,165]]],[55,[[-128,-82],[-78,-55],[-10,-6],[-5,2],[4,140]]],[50,[[-125,-55],[-2,47],[54,135],[140,145]]],
-[45,[[-125,-70],[-10,3],[6,28],[41,47],[54,120],[125,130],[140,142]]],[40,[[-122,-76],[-9,-1],[9,11],[12,17],[20,122],[126,129],[132,141]]],
-[35,[[-118,-80],[-10,32],[34,122],[130,132]]],[30,[[-115,-97],[-82,-80],[-14,33],[35,49],[52,122]]],[25,[[-106,-97],[-84,-75],[-16,36],[39,59],[68,88],[90,117],[120,122]]],
-[20,[[-105,-88],[-74,-68],[-16,39],[42,56],[73,84],[94,109],[120,123]]],[15,[[-92,-83],[-17,51],[74,80],[98,109],[120,126]]],[10,[[-83,-52],[-13,49],[76,82],[98,104],[118,126]]],
-[5,[[-80,-50],[9,45],[95,104],[109,119],[120,125]]],[0,[[-81,-35],[9,40],[100,106],[110,117],[120,123],[132,151]]],[-5,[[-79,-35],[12,40],[105,115],[140,150]]],
-[-10,[[-77,-37],[13,40],[48,50],[130,142]]],[-15,[[-75,-39],[12,37],[44,50],[122,146]]],[-20,[[-70,-40],[13,35],[44,48],[114,153]]],[-25,[[-71,-48],[15,32],[114,153]]],
-[-30,[[-72,-52],[18,28],[115,138],[140,151],[172,175]]],[-35,[[-73,-57],[140,150],[174,178]]],[-40,[[-74,-63],[145,148],[168,175]]],[-45,[[-75,-66]]],[-50,[[-74,-68]]],[-55,[]]];
-const NR=B.length,MK_=B.map(([,rs])=>Array.from({length:72},(_,c)=>{const lon=-180+c*5+2.5;return rs.some(([a,b])=>lon>=a&&lon<=b)?1:0}));
-const mv=(r,c)=>r<0||r>=NR?0:MK_[r][((c%72)+72)%72];
-function landAt(lon,lat){const fy=(85-lat)/5,fx=(lon+180)/5-.5,r0=Math.floor(fy),c0=Math.floor(fx),u=fx-c0,v=fy-r0;
- return mv(r0,c0)*(1-u)*(1-v)+mv(r0,c0+1)*u*(1-v)+mv(r0+1,c0)*(1-u)*v+mv(r0+1,c0+1)*u*v}
+/* Real coastlines: LAND_RLE (data/land.js) is a 0.25° land mask from Natural Earth, decoded once. */
+const LM=(()=>{const W=1440,m=new Uint8Array(W*720);LAND_RLE.split("/").forEach((row,y)=>{let x=0,v=0;for(const r of row.split(",")){const n=parseInt(r,36);if(v)m.fill(1,y*W+x,y*W+x+n);x+=n;v^=1}});return m})();
+const landAt=(lon,lat)=>LM[Math.min(719,Math.max(0,Math.floor((90-lat)*4)))*1440+((Math.floor((lon+180)*4)%1440)+1440)%1440];
 function genEarth(){
  const TW=1024,TH=512,N=TW*TH,mk=()=>{const c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d');return[c,x,x.createImageData(TW,TH)]};
  const [dC,dX,dI]=mk(),[nC,nX,nI]=mk(),[cC,cX,cI]=mk(),dd=dI.data,nd=nI.data,cdd=cI.data;
  const CW=256,CH=128;let cm=new Float32Array(CW*CH);
- for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const lat=90-(y+.5)/CH*180,lon=(x+.5)/CW*360-180;cm[y*CW+x]=lat<-66||landAt(lon,lat)>.5?1:0}
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const lat=90-(y+.5)/CH*180,lon=(x+.5)/CW*360-180;cm[y*CW+x]=landAt(lon,lat)}
  for(let pass=0;pass<3;pass++){const o=new Float32Array(CW*CH);for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){let s=0,n=0;for(let k=-2;k<=2;k++){s+=cm[y*CW+((x+k+CW)%CW)];n++}o[y*CW+x]=s/n}
   cm=new Float32Array(CW*CH);for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){let s=0,n=0;for(let k=-2;k<=2;k++){const yy=y+k;if(yy<0||yy>=CH)continue;s+=o[yy*CW+x];n++}cm[y*CW+x]=s/n}}
  const land=new Uint8Array(N),hg=new Float32Array(N);
  for(let y=0;y<TH;y++){const lat=90-(y+.5)/TH*180;for(let x=0;x<TW;x++){const lon=(x+.5)/TW*360-180,i=y*TW+x;
-  let b=landAt(lon,lat)+(fbm(x,y,32,32,3)-.5)*.75;if(lat<-66+(vn(x,y,16,64)-.5)*6)b=1;
-  land[i]=b>.5?1:0;hg[i]=fbm(x+500,y,64,16,5)}}
+  land[i]=landAt(lon,lat);hg[i]=fbm(x+500,y,64,16,5)}}
  const GR=[52,92,44],FO_=[30,64,36],DS=[184,152,102],ST=[122,122,76],TU=[104,104,92],MT=[126,112,98],ICE=[226,236,244];
  const DP=[5,18,42],MD=[10,42,84],SH=[26,98,138];
  for(let y=0;y<TH;y++){const lat=90-(y+.5)/TH*180,al=Math.abs(lat);for(let x=0;x<TW;x++){const lon=(x+.5)/TW*360-180,i=y*TW+x,i4=i*4;let c;

@@ -27,6 +27,7 @@ A sci-fi "command bridge" page with a spinning 3D Earth: launch sites rise off t
 - Plain HTML + CSS + vanilla JavaScript. No frameworks, no bundler.
 - **Three.js r128**, self-hosted as `vendor/three-r128.min.js` (MIT, licence in `vendor/LICENSE-three.txt`). It is byte-identical to the npm package `three@0.128.0` (verified against the registry's sha512 integrity). If it is ever upgraded, verify the new file the same way and keep the licence alongside it.
 - **Fonts:** self-hosted Chakra Petch (400–700) and Share Tech Mono (`fonts/`, Latin + Latin Extended, `.woff2`) under the SIL OFL 1.1. The licence files must stay alongside the fonts.
+- **Coastlines:** `data/land.js`, loaded before `script.js`. It was rasterised from Natural Earth `ne_50m_land` (public domain) with a one-off script that is not kept in the repo; to rebuild it, scan-fill the polygons at 1440x720 cells (cell centres, even-odd rule) and run-length encode each row (base 36, starting with water). `landAt(lon,lat)` in `script.js` reads it.
 - **Data:** a built-in schedule snapshot inside `script.js` (Dec 15, 2026, from Space Launch Live and SpaceNexus, credited in the footer). There is no live data feed.
 - **Local dev server:** `dev/serve.mjs`, Node built-ins only, git-ignored and never deployed.
 
@@ -37,6 +38,7 @@ index.html        Markup, CSP + referrer meta tags, footer credits
 styles.css        @font-face rules, then all page styles (CSS custom properties in :root)
 script.js         All behaviour (classic script, loaded after three)
 vendor/           three-r128.min.js + LICENSE-three.txt
+data/land.js      LAND_RLE: 0.25° land mask (run-length encoded) from Natural Earth 1:50m land, public domain
 fonts/            9 woff2 files + OFL-ChakraPetch.txt + OFL-ShareTechMono.txt
 .gitignore        Secrets, logs, OS/editor files, dev/, .claude/, CLAUDE.local.md, node_modules/
 _config.yml       GitHub Pages: excludes CLAUDE.md / CLAUDE.local.md from the published site
@@ -76,3 +78,4 @@ Run it from the project folder, then open http://localhost:8766/ and press Ctrl+
 
 - **Secured on Dec 15, 2026** to match `pixel-launch-control`: split the original single file into HTML/CSS/JS (code moved as-is), self-hosted Three.js and fonts so visitors' IPs aren't sent to Google or Cloudflare, added a strict CSP and no-referrer policy, and fixed the `#launch-__proto__` router crash.
 - **Country flags and watch-live links** (Dec 15, 2026), ported from `pixel-launch-control` (same `FLAGS` art, `WATCH` list and `watchLink()`). Flags show in the launch list, globe labels, launch-row HUD and briefing; each site has a `cc` country code (Kourou uses `FR`). Flags are drawn, not emoji, because Windows shows flag emoji as letters.
+- **Real coastlines** (Dec 15, 2026): the original hand-made 5° land bands put Starbase in Mexico and left out Florida, so the globe now uses a 0.25° Natural Earth land mask (about 28 KB). The random edge noise and the fake Antarctica cutoff were removed; terrain colours, clouds and city lights are still generated. Florida, the Gulf coast, Cuba, Hainan and every launch site were checked against it.

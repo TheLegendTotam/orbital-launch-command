@@ -19,16 +19,16 @@ const SITES={
 const W='#e9ecef',BK='#1d1f24',DK='#2c2f37',RD='#d23b3b';
 const R={
  f9:{n:'Falcon 9',hd:'f9',hm:70,d:3.7,st:[[45,W],[4.5,BK],[9,W]],fa:{h:13,d:5.2,c:W},legs:1,fins:1,fact:'Two stages; the first stage lands itself and flies again.'},
- kin:{n:'Kinetica-1',hm:30,d:2.65,st:[[17,W],[1.2,'#2a5bd7'],[7,W]],fa:{h:5,d:2.65,c:W},fact:'Solid-fuel rocket from CAS Space, a Chinese Academy of Sciences spin-off.'},
- el:{n:'Electron',hm:18,d:1.2,st:[[12,DK],[.6,'#e2e2e2'],[2.4,DK]],fa:{h:2.5,d:1.2,c:DK},fact:'Carbon-composite rocket with 3D-printed, battery-pumped engines.'},
- a62:{n:'Ariane 62',hm:62,d:5.4,st:[[31,W],[3,'#3b3f48'],[10,W]],fa:{h:17,d:5.4,c:W},bo:{n:2,d:3.4,h:21,c:'#d9d9d9',nh:4,nc:'#2c2c30'},fact:'Europe’s big launcher in its two-booster setup.'},
- lm6a:{n:'Long March 6A',hm:50,d:3.35,st:[[28,W],[1.5,RD],[10,W]],fa:{h:9,d:4.2,c:W},bo:{n:4,d:2,h:15,c:'#cfd3d8',nh:3,nc:'#cfd3d8'},fact:'Kerosene-fuelled core with four solid boosters, flown from Taiyuan in northern China.'},
+ kin:{n:'Kinetica-1',x:{en:{lay:[[1,0]],rt:.35,re:.8,len:1.3},flag:'CN',flagSeg:2,flagY:1.2},hm:30,d:2.65,st:[[17,W],[1.2,'#2a5bd7'],[7,W]],fa:{h:5,d:2.65,c:W},fact:'Solid-fuel rocket from CAS Space, a Chinese Academy of Sciences spin-off.'},
+ el:{n:'Electron',x:{en:{lay:[[1,0],[8,.4]],rt:.05,re:.13,len:.42},flag:'NZ',flagSeg:0,flagY:1.2},hm:18,d:1.2,st:[[12,DK],[.6,'#e2e2e2'],[2.4,DK]],fa:{h:2.5,d:1.2,c:DK},fact:'Carbon-composite rocket with 3D-printed, battery-pumped engines.'},
+ a62:{n:'Ariane 62',x:{en:{lay:[[1,0]],rt:.45,re:1.05,len:2.6},boEn:{re:.75,len:1.6},boOff:Math.PI/2},hm:62,d:5.4,st:[[31,W],[3,'#3b3f48'],[10,W]],fa:{h:17,d:5.4,c:W},bo:{n:2,d:3.4,h:21,c:'#d9d9d9',nh:4,nc:'#2c2c30'},fact:'Europe’s big launcher in its two-booster setup.'},
+ lm6a:{n:'Long March 6A',x:{en:{lay:[[2,.8]],off:Math.PI/2,rt:.2,re:.55,len:1.3},boEn:{re:.5,len:1},boOff:Math.PI/4,flag:'CN',flagSeg:2,flagY:1.2},hm:50,d:3.35,st:[[28,W],[1.5,RD],[10,W]],fa:{h:9,d:4.2,c:W},bo:{n:4,d:2,h:15,c:'#cfd3d8',nh:3,nc:'#cfd3d8'},fact:'Kerosene-fuelled core with four solid boosters, flown from Taiyuan in northern China.'},
  ss:{n:'Starship',hd:'ss',hm:123,d:9,st:[[69,'#c4c8ce'],[2,'#2e3138'],[36,'#d5d8dd']],fa:{h:14,d:9,c:'#d5d8dd'},fins:1,fact:'The biggest rocket ever flown: a Super Heavy booster plus the Starship upper stage, both built to be reused.'},
- lm8a:{n:'Long March 8A',hm:50,d:3.35,st:[[27,W],[1.5,RD],[11,W]],fa:{h:9,d:4.2,c:W},bo:{n:2,d:2.25,h:20,c:W,nh:3,nc:W},fact:'Upgraded Long March 8 built to launch China’s big internet constellations at a fast pace.'},
- vegc:{n:'Vega-C',hm:35,d:3.4,st:[[11.7,W],[1,BK],[8.4,W],[1,BK],[5,W]],fa:{h:7,d:3.4,c:W},fact:'Europe’s small launcher: three solid stages plus a liquid upper stage.'},
- vik:{n:'Vikram-I',hm:20,d:1.7,st:[[10,W],[.6,'#ff7a1a'],[4.5,W]],fa:{h:3.5,d:1.7,c:W},fact:'Skyroot Aerospace’s first orbital rocket, mostly solid-fuel.'},
- lm10a:{n:'Long March 10A',hm:67,d:5,st:[[38,W],[2,RD],[14,W]],fa:{h:12,d:5.2,c:W},legs:1,fact:'New Chinese heavy rocket designed for crewed Moon missions, here on a test flight.'},
- hyp3:{n:'Hyperbola-3',hm:69,d:4.2,st:[[44,W],[2,BK],[11,W]],fa:{h:11,d:4.2,c:W},legs:1,fins:1,fact:'i-Space’s reusable methane rocket, with a first stage designed to land.'}
+ lm8a:{n:'Long March 8A',x:{en:{lay:[[2,.8]],off:Math.PI/2,rt:.2,re:.55,len:1.3},boEn:{re:.5,len:1.2},boOff:Math.PI/2,flag:'CN',flagSeg:2,flagY:1.2},hm:50,d:3.35,st:[[27,W],[1.5,RD],[11,W]],fa:{h:9,d:4.2,c:W},bo:{n:2,d:2.25,h:20,c:W,nh:3,nc:W},fact:'Upgraded Long March 8 built to launch China’s big internet constellations at a fast pace.'},
+ vegc:{n:'Vega-C',x:{en:{lay:[[1,0]],rt:.4,re:.95,len:1.8},flag:'IT',flagSeg:4,flagY:.8},hm:35,d:3.4,st:[[11.7,W],[1,BK],[8.4,W],[1,BK],[5,W]],fa:{h:7,d:3.4,c:W},fact:'Europe’s small launcher: three solid stages plus a liquid upper stage.'},
+ vik:{n:'Vikram-I',x:{en:{lay:[[1,0]],rt:.2,re:.55,len:.9},flag:'IN',flagSeg:2,flagY:.8},hm:20,d:1.7,st:[[10,W],[.6,'#ff7a1a'],[4.5,W]],fa:{h:3.5,d:1.7,c:W},fact:'Skyroot Aerospace’s first orbital rocket, mostly solid-fuel.'},
+ lm10a:{n:'Long March 10A',x:{en:{lay:[[1,0],[6,1.6]],rt:.2,re:.55,len:1.4},soot:1,flag:'CN',flagSeg:2,flagY:1.5},hm:67,d:5,st:[[38,W],[2,RD],[14,W]],fa:{h:12,d:5.2,c:W},legs:1,fact:'New Chinese heavy rocket designed for crewed Moon missions, here on a test flight.'},
+ hyp3:{n:'Hyperbola-3',x:{en:{lay:[[1,0],[8,1.35]],rt:.15,re:.42,len:1.1},soot:1,flag:'CN',flagSeg:2,flagY:1.5},hm:69,d:4.2,st:[[44,W],[2,BK],[11,W]],fa:{h:11,d:4.2,c:W},legs:1,fins:1,fact:'i-Space’s reusable methane rocket, with a first stage designed to land.'}
 };
 const L=[
  {id:'kinetica-dec16',m:'Unknown payload',r:'kin',p:'CAS Space',s:'hai',t:U(12,16,3,15),st:'GO'},
@@ -284,29 +284,56 @@ function buildSS(){
 }
 const HD={f9:buildF9,ss:buildSS};
 
-function makeRocket(s){
- if(s.hd&&HD[s.hd])return HD[s.hd]();
- const g=new T.Group(),r=s.d/2,eng=[];
- const add=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
- const bH=Math.max(.8,s.d*.32),base=bH*.92;
- const bell=(x,z,rr)=>{add(new T.CylinderGeometry(rr*.35,rr*.8,bH,16,1,true),DARK,x,bH/2,z);eng.push([x,z,rr*.8])};
- bell(0,0,r);
- let y=base;
- for(const[h,c]of s.st){add(new T.CylinderGeometry(r,r,h,32),mat(c),0,y+h/2,0);y+=h}
- const fr=s.fa.d/2;
- if(fr>r+.01){const t=(fr-r)*1.3;add(new T.CylinderGeometry(fr,r,t,32),mat(s.fa.c),0,y+t/2,0);y+=t}
- const pts=[];for(let i=0;i<=16;i++){const t=i/16,rad=t<.42?fr:fr*Math.sqrt(Math.max(0,1-(((t-.42)/.58)**2)));pts.push(new T.Vector2(Math.max(rad,i==16?0:.01),t*s.fa.h))}
- add(new T.LatheGeometry(pts,32),mat(s.fa.c),0,y,0);y+=s.fa.h;
- let mr=r;
- if(s.bo){const b=s.bo,br=b.d/2;mr=r+b.d;for(let i=0;i<b.n;i++){const a=i/b.n*Math.PI*2,x=Math.cos(a)*(r+br),z=Math.sin(a)*(r+br);bell(x,z,br);add(new T.CylinderGeometry(br,br,b.h,24),mat(b.c),x,base+b.h/2,z);add(new T.ConeGeometry(br,b.nh,24),mat(b.nc),x,base+b.h+b.nh/2,z)}}
- if(s.legs){const len=s.st[0][0]*.2;for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4,p=new T.Group();p.position.set(Math.cos(a)*r,base+len,Math.sin(a)*r);p.rotation.y=-a;p.rotation.z=.32;const lg=new T.Mesh(new T.BoxGeometry(r*.22,len,r*.3),mat(BK));lg.position.y=-len/2;p.add(lg);g.add(p)}}
- if(s.fins){const fy=base+s.st[0][0]-r*.6;for(let i=0;i<4;i++){const a=i/4*Math.PI*2,o=add(new T.BoxGeometry(r*.55,r*.55,r*.08),mat('#5a5e68'),Math.cos(a)*r*1.25,fy,Math.sin(a)*r*1.25);o.rotation.y=-a+Math.PI/2}}
- const fl=new T.Group();
- for(const[x,z,rr]of eng){const o=new T.Mesh(FG,FO);o.position.set(x,0,z);o.scale.set(rr*1.15,1,rr*1.15);const i=new T.Mesh(FG,FI);i.position.set(x,0,z);i.scale.set(rr*.65,1,rr*.65);i.userData.k=.55;fl.add(o,i)}
- fl.visible=false;g.add(fl);
- g.userData={h:y,r:mr,eng,fl};
+/* ---------- detailed rockets: everything else, built from the spec in R ---------- */
+/* Uses the spec's stages (st), fairing (fa), boosters (bo), legs/fins, plus x: engine layout (en, boEn), national flag painted
+   on a stage (flag, flagSeg, flagY metres below that stage's top) and soot. */
+const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+function paintSkin(key,circ,len,col,o={}){
+ return skin(key,circ,len,Math.min(18,1024/len),(x,W,H,b,my,mx)=>{const dark=lum(col)<.35;
+  x.fillStyle=b?'#808080':col;x.fillRect(0,0,W,H);
+  if(dark)for(let i=0;i<W*H/16;i++){const v=hash(i,41);x.fillStyle=b?`rgba(${v>.5?150:100},${v>.5?150:100},${v>.5?150:100},.3)`:`rgba(255,255,255,${v*.04})`;x.fillRect(hash(i,43)*W,hash(i,47)*H,2,1)}
+  if(!b){for(let i=0;i<50;i++){const sh=H*(.1+hash(i,53)*.5);x.fillStyle=`rgba(60,58,56,${hash(i,59)*.05})`;x.fillRect(hash(i,61)*W,H-sh,1+hash(i,67)*3,sh)}
+   if(o.soot){const gr=x.createLinearGradient(0,H,0,0);gr.addColorStop(0,'rgba(52,47,43,.9)');gr.addColorStop(.3,'rgba(80,74,68,.5)');gr.addColorStop(.7,'rgba(110,105,100,.15)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,W,H);
+    for(let i=0;i<120;i++){const sh=H*(.15+hash(i,71)*.7);x.fillStyle=`rgba(62,57,52,${.06+hash(i,73)*.2})`;x.fillRect(hash(i,79)*W,H-sh,1+hash(i,83)*4,sh)}}
+   if(o.flag&&hasFlag(o.flag)){const px=Math.min(2.6,circ*.11)*mx/16,x0=W*.04,y0=(o.flagY||1)*my;FLAGS[o.flag].d((a,c,w,h,cl)=>{x.fillStyle=cl;x.fillRect(x0+a*px,y0+c*px,w*px,h*px)})}}
+  if(len>1.2)seams(x,W,H,my,len,o.seam||Math.max(1.5,Math.min(4,circ/3.2)),[0,.5],b?'#3c3c3c':dark?'rgba(255,255,255,.07)':'rgba(110,115,122,.4)',Math.max(1,my*.05));
+  if(o.halves){x.fillStyle=b?'#2a2a2a':'rgba(90,95,102,.6)';x.fillRect(W*.25-1,0,3,H);x.fillRect(W*.75-1,0,3,H)}
+ });
+}
+const PAINT={metalness:.05,roughness:.58,envMapIntensity:.45},CARB={metalness:.3,roughness:.5,envMapIntensity:.6};
+const finish=c=>lum(c)<.35?CARB:PAINT;
+const layout=E=>E.lay.flatMap(([n,rad])=>n==1&&!rad?[[0,0]]:ringPos(n,rad,E.off||0));
+function buildGen(s){
+ const k=s.n.replace(/\W/g,''),g=new T.Group(),eng=[],r=s.d/2,C=Math.PI*s.d,X=s.x||{},add=(geo,m,y,px=0,pz=0)=>{const o=new T.Mesh(geo,m);o.position.set(px,y,pz);g.add(o);return o};
+ const E=X.en||{lay:[[1,0]],rt:r*.22,re:r*.55,len:Math.max(.6,r*.75)};
+ engines(g,eng,layout(E),E.rt,E.re,E.len,0,BELL());
+ let y=E.len*.92;const y0=y;
+ add(new T.CylinderGeometry(r*.97,r*.97,.2,40),mat2('heat',{color:'#26272c',metalness:.5,roughness:.6}),y);
+ // stages and bands
+ s.st.forEach(([h,c],i)=>{const key=`${k}s${i}`,sk=paintSkin(key,C,h,c,{soot:i==0&&X.soot,flag:i==(X.flagSeg??-1)?X.flag:null,flagY:X.flagY});add(new T.CylinderGeometry(r,r,h,40),skinMat(key,sk,finish(c)),y+h/2);y+=h});
+ const c0=s.st[0][1];raceway(g,r,1.15,y0+.4,s.st[0][0]-.8,Math.max(.05,r*.08),mat2(`rw${k}`,Object.assign({color:c0},finish(c0))));
+ // fairing: boat-tail if wider, cylinder, tangent ogive; halves meet at u=.25/.75
+ const fr=s.fa.d/2,pts=[new T.Vector2(r,y)];let yf=y;if(fr>r+.01){yf+=(fr-r)*1.3;pts.push(new T.Vector2(fr,yf))}
+ const cyl=s.fa.h*.4,og=s.fa.h*.6;for(let i=1;i<=4;i++)pts.push(new T.Vector2(fr,yf+cyl*i/4));noseProfile(pts,yf+cyl,fr,og,0,12);
+ add(new T.LatheGeometry(pts,40),skinMat(`${k}fa`,paintSkin(`${k}fa`,Math.PI*s.fa.d,yf+s.fa.h-y,s.fa.c,{halves:1}),finish(s.fa.c)),0);
+ const top=yf+s.fa.h;let mr=Math.max(r,fr);
+ // strap-on boosters: own nozzle, body and nose cone
+ if(s.bo){const b=s.bo,br=b.d/2,BE=X.boEn||{re:br*.55,len:Math.max(.6,br*.7)},bsk=paintSkin(`${k}bo`,Math.PI*b.d,b.h,b.c,{seam:3}),nsk=paintSkin(`${k}bn`,Math.PI*b.d,b.nh,b.nc,{});
+  const bgeo=new T.CylinderGeometry(br,br,b.h,32),np=[new T.Vector2(br,0)];noseProfile(np,0,br,b.nh,0,10);const ngeo=new T.LatheGeometry(np,32);
+  for(let i=0;i<b.n;i++){const a=i/b.n*Math.PI*2+(X.boOff||0),bx=Math.sin(a)*(r+br),bz=Math.cos(a)*(r+br),yb=BE.len*.92;
+   engines(g,eng,[[bx,bz]],BE.re*.4,BE.re,BE.len,0,BELL());
+   add(bgeo,skinMat(`${k}bo`,bsk,finish(b.c)),yb+b.h/2,bx,bz);add(ngeo,skinMat(`${k}bn`,nsk,finish(b.nc)),yb+b.h,bx,bz)}
+  mr=Math.max(mr,r+b.d)}
+ // reusable boosters: folded landing legs and grid fins near the top of the first stage
+ if(s.legs){const len=s.st[0][0]*.24,w=r*.5,ls=new T.Shape();ls.moveTo(-w/2,0);ls.lineTo(w/2,0);ls.lineTo(w*.22,len);ls.lineTo(-w*.22,len);ls.closePath();
+  const lg=new T.ExtrudeGeometry(ls,{depth:r*.17,bevelEnabled:false}),lm=mat2('leg',{color:'#1c1d21',metalness:.35,roughness:.5});
+  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,o=new T.Mesh(lg,lm);o.position.set(Math.sin(a)*r,y0*.6,Math.cos(a)*r);o.rotation.y=a;g.add(o)}mr=Math.max(mr,r*1.2)}
+ if(s.legs||s.fins)for(let i=0;i<4;i++){const a=i*Math.PI/2,f=gridFin(r*.7,r*.8,r*.1);f.position.set(Math.sin(a)*(r*1.12),y0+s.st[0][0]-r*.6,Math.cos(a)*(r*1.12));f.rotation.y=a;g.add(f)}
+ g.userData={h:top,r:mr,eng,fl:flames(g,eng)};
  return g;
 }
+
+const makeRocket=s=>s.hd&&HD[s.hd]?HD[s.hd]():buildGen(s);
 
 /* particles */
 const PV='attribute float sz;attribute float al;attribute vec3 cl;varying float va;varying vec3 vc;uniform float sc;void main(){va=al;vc=cl;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*sc/-mv.z;gl_Position=projectionMatrix*mv;}';

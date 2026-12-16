@@ -6,15 +6,15 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- data ---------- */
 const SITES={
- vsfb:{n:'Vandenberg SFB',c:'California, USA',lat:34.7,lon:-120.6},
- sb:{n:'Starbase',c:'Texas, USA',lat:25.99,lon:-97.15},
- cape:{n:'Cape Canaveral / KSC',c:'Florida, USA',lat:28.5,lon:-80.6},
- wal:{n:'Wallops Flight Facility',c:'Virginia, USA',lat:37.9,lon:-75.5},
- kou:{n:'Guiana Space Centre',c:'Kourou, French Guiana',lat:5.2,lon:-52.8},
- shar:{n:'Satish Dhawan Space Centre',c:'Sriharikota, India',lat:13.7,lon:80.2},
- tai:{n:'Taiyuan',c:'Shanxi, China',lat:38.85,lon:111.6},
- hai:{n:'Haiyang Oriental Spaceport',c:'Shandong, China',lat:36.7,lon:121.2},
- wen:{n:'Wenchang',c:'Hainan, China',lat:19.6,lon:110.95}
+ vsfb:{n:'Vandenberg SFB',c:'California, USA',cc:'US',lat:34.7,lon:-120.6},
+ sb:{n:'Starbase',c:'Texas, USA',cc:'US',lat:25.99,lon:-97.15},
+ cape:{n:'Cape Canaveral / KSC',c:'Florida, USA',cc:'US',lat:28.5,lon:-80.6},
+ wal:{n:'Wallops Flight Facility',c:'Virginia, USA',cc:'US',lat:37.9,lon:-75.5},
+ kou:{n:'Guiana Space Centre',c:'Kourou, French Guiana',cc:'FR',lat:5.2,lon:-52.8},
+ shar:{n:'Satish Dhawan Space Centre',c:'Sriharikota, India',cc:'IN',lat:13.7,lon:80.2},
+ tai:{n:'Taiyuan',c:'Shanxi, China',cc:'CN',lat:38.85,lon:111.6},
+ hai:{n:'Haiyang Oriental Spaceport',c:'Shandong, China',cc:'CN',lat:36.7,lon:121.2},
+ wen:{n:'Wenchang',c:'Hainan, China',cc:'CN',lat:19.6,lon:110.95}
 };
 const W='#e9ecef',BK='#1d1f24',DK='#2c2f37',RD='#d23b3b';
 const R={
@@ -48,6 +48,64 @@ const L=[
  {id:'hyperbola-3',m:'Demo flight',r:'hyp3',p:'i-Space',s:'wen',net:'2026',st:'TBD'},
  {id:'leidos-5',m:'HASTE · Leidos-5',r:'el',p:'Rocket Lab',s:'wal',net:'2026',st:'TBD'}
 ];
+/* ---------- country flags: 16x11 pixel art (from pixel-launch-control), drawn once per country, reused as data: URLs (allowed by the CSP) ---------- */
+const FW=16,FH=11,WH='#f4f4f4';
+const tri=(f,a,b,c)=>{f(0,0,FW,4,a);f(0,4,FW,3,b);f(0,7,FW,4,c)};            // three horizontal bands
+const vtri=(f,a,b,c)=>{f(0,0,5,FH,a);f(5,0,6,FH,b);f(11,0,5,FH,c)};          // three vertical bands
+const disc=(f,c)=>{f(6,3,4,5,c);f(5,4,6,3,c)};                              // centred round emblem
+const star=(f,x,y,c,o)=>{f(x-1,y,3,1,o);f(x,y-1,1,3,o);f(x,y,1,1,c)};
+const ujack=f=>{f(0,0,7,5,'#012169');f(2,0,3,5,WH);f(0,1,7,3,WH);f(3,0,1,5,'#c8102e');f(0,2,7,1,'#c8102e')};
+const FLAGS={
+ US:{n:'USA',d:f=>{for(let y=0;y<FH;y++)f(0,y,FW,1,y%2?WH:'#c8102e');f(0,0,7,6,'#3c3b6e');for(let y=1;y<5;y++)for(let x=1;x<6;x++)if((x+y)%2==0)f(x,y,1,1,WH)}},
+ CN:{n:'China',d:f=>{const y='#ffde00';f(0,0,FW,FH,'#de2910');f(3,1,1,1,y);f(1,2,5,1,y);f(2,3,3,1,y);f(2,4,1,1,y);f(4,4,1,1,y);[[7,1],[8,2],[8,4],[7,5]].forEach(([a,b])=>f(a,b,1,1,y))}},
+ IN:{n:'India',d:f=>{tri(f,'#ff9933',WH,'#138808');f(6,4,4,3,'#000080');f(7,5,2,1,WH)}},
+ NZ:{n:'New Zealand',d:f=>{f(0,0,FW,FH,'#012169');ujack(f);[[12,2],[10,5],[14,5],[12,8]].forEach(([a,b])=>star(f,a,b,'#c8102e',WH))}},
+ AU:{n:'Australia',d:f=>{f(0,0,FW,FH,'#012169');ujack(f);star(f,4,8,WH,WH);[[12,2],[10,5],[14,5],[12,9]].forEach(([a,b])=>star(f,a,b,WH,WH))}},
+ GB:{n:'UK',d:f=>{f(0,0,FW,FH,'#012169');for(let x=0;x<FW;x++){const y=Math.round(x*(FH-1)/(FW-1));f(x,y,1,1,WH);f(x,FH-1-y,1,1,WH)}
+  f(6,0,4,FH,WH);f(0,4,FW,3,WH);f(7,0,2,FH,'#c8102e');f(0,5,FW,1,'#c8102e')}},
+ FR:{n:'France',d:f=>vtri(f,'#0055a4',WH,'#ef4135')},
+ IT:{n:'Italy',d:f=>vtri(f,'#009246',WH,'#ce2b37')},
+ DE:{n:'Germany',d:f=>tri(f,'#1d1d22','#dd0000','#ffce00')},
+ ES:{n:'Spain',d:f=>{f(0,0,FW,FH,'#c60b1e');f(0,3,FW,5,'#ffc400')}},
+ NO:{n:'Norway',d:f=>{f(0,0,FW,FH,'#ba0c2f');f(4,0,4,FH,WH);f(0,3,FW,4,WH);f(5,0,2,FH,'#00205b');f(0,4,FW,2,'#00205b')}},
+ SE:{n:'Sweden',d:f=>{f(0,0,FW,FH,'#006aa7');f(4,0,3,FH,'#fecc02');f(0,4,FW,3,'#fecc02')}},
+ RU:{n:'Russia',d:f=>tri(f,WH,'#0039a6','#d52b1e')},
+ KZ:{n:'Kazakhstan',d:f=>{const y='#fec50c';f(0,0,FW,FH,'#00afca');f(8,3,2,4,y);f(7,4,4,2,y);f(8,1,2,1,y);f(5,4,1,2,y);f(12,4,1,2,y);f(6,2,1,1,y);f(11,2,1,1,y);f(7,8,4,1,y);for(let r=0;r<FH;r+=2)f(1,r,1,1,y)}},
+ JP:{n:'Japan',d:f=>{f(0,0,FW,FH,WH);disc(f,'#bc002d')}},
+ KR:{n:'South Korea',d:f=>{f(0,0,FW,FH,WH);f(6,3,4,2,'#cd2e3a');f(5,4,6,1,'#cd2e3a');f(5,5,6,2,'#0047a0');f(6,7,4,1,'#0047a0');[[1,1],[13,1],[1,7],[13,7]].forEach(([a,b])=>{f(a,b,2,1,'#1d1d22');f(a,b+2,2,1,'#1d1d22')})}},
+ KP:{n:'North Korea',d:f=>{f(0,0,FW,FH,'#024fa2');f(0,2,FW,7,WH);f(0,3,FW,5,'#ed1c27');f(3,4,3,3,WH);f(4,5,1,1,'#ed1c27')}},
+ IR:{n:'Iran',d:f=>{tri(f,'#239f40',WH,'#da0000');f(7,5,2,1,'#da0000')}},
+ IL:{n:'Israel',d:f=>{const b='#0038b8';f(0,0,FW,FH,WH);f(0,1,FW,2,b);f(0,8,FW,2,b);f(7,4,2,1,b);f(6,5,1,1,b);f(9,5,1,1,b);f(7,6,2,1,b)}},
+ BR:{n:'Brazil',d:f=>{f(0,0,FW,FH,'#009c3b');for(let y=1;y<10;y++){const h=Math.round(7-Math.abs(y-5)*1.4);f(8-h,y,h*2,1,'#ffdf00')}disc(f,'#002776')}},
+ OM:{n:'Oman',d:f=>{tri(f,WH,'#db161b','#008000');f(0,0,5,FH,'#db161b');f(1,1,2,1,WH)}},
+ UA:{n:'Ukraine',d:f=>{f(0,0,FW,6,'#0057b7');f(0,6,FW,5,'#ffd700')}}
+};
+const hasFlag=cc=>typeof cc=='string'&&Object.prototype.hasOwnProperty.call(FLAGS,cc);
+const FLG={};
+function flagURL(cc){
+ if(FLG[cc])return FLG[cc];
+ const c=document.createElement('canvas');c.width=FW;c.height=FH;const x=c.getContext('2d'),f=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ FLAGS[cc].d(f);
+ x.fillStyle='rgba(255,255,255,.14)';x.fillRect(2,0,3,FH);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(10,0,3,FH);   // cloth ripple
+ return FLG[cc]=c.toDataURL();
+}
+const flag=(cc,cls='')=>hasFlag(cc)?`<img class="flag${cls?' '+cls:''}" src="${flagURL(cc)}" width="${FW}" height="${FH}" alt="${esc(FLAGS[cc].n)}" title="${esc(FLAGS[cc].n)}">`:'';
+
+/* ---------- watch-live links (from pixel-launch-control) ---------- */
+/* A fixed list of official stream pages, checked by hand. Anything else gets a YouTube
+   search, where only the search words come from launch data, URL-encoded. */
+const WATCH=[[/spacex/i,'SpaceX.com','https://www.spacex.com/launches/'],[/rocket lab/i,'Rocket Lab','https://rocketlabcorp.com/'],
+ [/united launch alliance/i,'ULA on YouTube','https://www.youtube.com/unitedlaunchalliance'],[/arianespace/i,'Arianespace on YouTube','https://www.youtube.com/arianespace'],
+ [/indian space research|\bisro\b/i,'ISRO on YouTube','https://www.youtube.com/@isroofficial5866'],[/\bnasa\b|national aeronautics/i,'NASA+','https://plus.nasa.gov/'],
+ [/blue origin/i,'Blue Origin on YouTube','https://www.youtube.com/@blueorigin'],[/firefly/i,'Firefly on YouTube','https://www.youtube.com/@FireflySpace'],
+ [/japan aerospace|\bjaxa\b|mitsubishi heavy/i,'JAXA on YouTube','https://www.youtube.com/user/jaxachannel']];
+function watchLink(l){
+ const w=WATCH.find(([re])=>re.test(l.p));
+ if(w)return{href:w[2],txt:'▶ Watch live: '+w[1],note:'Official stream page. Opens in a new tab.'};
+ return{href:'https://www.youtube.com/results?search_query='+encodeURIComponent(`${R[l.r].n} ${l.m} launch live`),txt:'▶ Find a stream on YouTube',
+  note:'No official stream page on file for '+l.p+', so this searches YouTube. Streams may be unofficial.'};
+}
+
 const byId=Object.fromEntries(L.map(l=>[l.id,l]));
 const order=[...L].sort((a,b)=>(a.t||9e15)-(b.t||9e15));
 
@@ -70,7 +128,7 @@ function renderList(){
  $('#clr').hidden=!site;$('#lt').textContent=site?`Launching from ${SITES[site].n}`:'All upcoming launches';
  const now=Date.now();
  $('#list').innerHTML=order.filter(l=>!site||l.s==site).map(l=>{const c=cd(l,now),S=SITES[l.s];
-  return `<li><a class="lr" href="#launch-${l.id}" data-s="${l.s}"><span><b>${esc(l.m)}</b> · ${esc(R[l.r].n)}<small>${esc(l.p)} · ${esc(S.n)}${l.t?' · '+esc(fLoc(l.t)):''}</small></span><span class="pill ${l.st}">${l.st}</span><span class="cd ${c.c}" data-cd="${l.id}">${c.txt}</span></a></li>`}).join('');
+  return `<li><a class="lr" href="#launch-${l.id}" data-s="${l.s}"><span><b>${esc(l.m)}</b> · ${esc(R[l.r].n)}<small>${esc(l.p)} · ${flag(S.cc)}${esc(S.n)}${l.t?' · '+esc(fLoc(l.t)):''}</small></span><span class="pill ${l.st}">${l.st}</span><span class="cd ${c.c}" data-cd="${l.id}">${c.txt}</span></a></li>`}).join('');
  if(G)G.labels();
 }
 $('#list').addEventListener('mouseover',e=>{const a=e.target.closest('.lr');hov=a?a.dataset.s:null});
@@ -250,7 +308,7 @@ function initGlobe(){
   const holder=add(new T.Group());
   const hit=add(new T.Mesh(new T.SphereGeometry(.06,8,8),new T.MeshBasicMaterial({visible:false})));hit.position.y=.06;hit.userData.k=k;hits.push(hit);
   earth.add(g);
-  const b=document.createElement('button');b.className='gl';b.dataset.s=k;b.innerHTML=`<i class="hx"></i><span class="gn">${esc(S.n)}</span>`;lab.appendChild(b);
+  const b=document.createElement('button');b.className='gl';b.dataset.s=k;b.innerHTML=`<i class="hx"></i><span class="gn">${flag(S.cc)}${esc(S.n)}</span>`;lab.appendChild(b);
   M[k]={g,ring,pulse,beam,holder,b,rk:null,rid:null,pop:0,dl:.4+ii*.12,fly:0,ph:ii++*1.7,o:null}}
  lab.addEventListener('click',e=>{const b=e.target.closest('.gl');if(b)select(b.dataset.s)});
  function setRk(k){const m=M[k],nx=upNext(k),s=R[nx.r];if(m.rid==nx.r&&m.rk)return;if(m.rk)m.holder.remove(m.rk);const rk=makeRocket(s),H=.05+.07*Math.sqrt(s.hm/123);rk.scale.setScalar(H/rk.userData.h);m.holder.add(rk);m.rk=rk;m.rid=nx.r;m.H=H}
@@ -320,7 +378,7 @@ function initLineup(){
  let fi=0,cx=os[0].x,free=null,dist=70,ty=30;
  dragger(cv,{down:()=>{free=cx},move:dx=>{free-=dx*dist/r._h*1.1;cx=free},up:()=>{if(free!==null){let b=0;os.forEach((o,i)=>{if(Math.abs(o.x-cx)<Math.abs(os[b].x-cx))b=i});free=null;setFi(b,true)}}});
  function setFi(i,scroll){fi=Math.max(0,Math.min(os.length-1,i));const o=os[fi];
-  $('#lhud').innerHTML=`<b>${esc(o.s.n)}</b><span>${esc(o.l.m)} · ≈ ${o.s.hm} m tall</span><a href="#launch-${o.l.id}">Open briefing ▸</a>`;
+  $('#lhud').innerHTML=`<b>${esc(o.s.n)}</b><span>${flag(SITES[o.l.s].cc)}${esc(o.l.m)} · ≈ ${o.s.hm} m tall</span><a href="#launch-${o.l.id}">Open briefing ▸</a>`;
   $$('.rc').forEach((c,j)=>c.classList.toggle('on',j==fi));if(scroll){const c=$$('.rc')[fi];c&&c.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest',inline:'center'})}}
  setFi(0);
  function frame(dt,now){fit(r,cam,el,[F,S]);const o=os[fi],h=o.rk.userData.h;
@@ -390,8 +448,9 @@ $('#sog').addEventListener('click',()=>{if(!cur)return;const k=cur.s;location.ha
 function openDetail(l){
  cur=l;clearT();const r=R[l.r],S=SITES[l.s];
  $('#dp').textContent=l.p;$('#dm').textContent=`${r.n} · ${l.m}`;$('#df').textContent=r.fact;
- $('#dl').innerHTML=[['Launch site',`${S.n}, ${S.c}`],['Your time',l.t?fLoc(l.t):'NET '+l.net],['UTC',l.t?fUtc(l.t):'Time not set yet'],
-  ['Status',{GO:'Go for launch',TBC:'Time to be confirmed',TBD:'Date to be determined'}[l.st]],['Height','≈ '+r.hm+' m']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+ $('#dl').innerHTML=[['Launch site',`${S.n}, ${S.c}`,flag(S.cc)],['Your time',l.t?fLoc(l.t):'NET '+l.net],['UTC',l.t?fUtc(l.t):'Time not set yet'],
+  ['Status',{GO:'Go for launch',TBC:'Time to be confirmed',TBD:'Date to be determined'}[l.st]],['Height','≈ '+r.hm+' m']].map(([a,b,pre=''])=>`<dt>${a}</dt><dd>${pre}${esc(b)}</dd>`).join('');
+ const w=watchLink(l),wa=$('#watch');wa.href=w.href;wa.textContent=w.txt;$('#wnote').textContent=w.note;
  $('#sim').disabled=false;$('#sim').textContent='▶ Simulate liftoff';
  if(T&&DARK){try{if(!PD)PD=initPad();const o=PD.set(l);if(o.ph=='done')$('#sim').textContent='↺ Reset pad'}catch(e){console.error(e)}}
  tick();window.scrollTo(0,0);

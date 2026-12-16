@@ -50,6 +50,8 @@ dev/serve.mjs     Local-only preview server (git-ignored)
 - **CSP** (meta tag in `index.html`): `default-src 'none'`; scripts, styles and fonts from `'self'` only; images `'self'` and `data:`; `connect-src 'none'`. No `'unsafe-inline'` for scripts **or styles**: no inline `<script>`, no `<style>` blocks, no `style="..."` attributes in markup or `innerHTML` templates (setting `el.style.x` from JS is fine), no inline event handlers, no `eval`. **Adding any external host, or any network request, means updating the CSP and getting approval first.**
 - **Referrer:** `<meta name="referrer" content="no-referrer">`.
 - **HTML output:** anything that isn't a constant must go through `esc()` inside `innerHTML` templates, or be set with `textContent`.
+- **Watch-live links** only go to the hand-checked official pages in `WATCH`, or to a YouTube search whose query is URL-encoded. They open in a new tab with `rel="noopener noreferrer"`. The CSP does not restrict link navigation, so it needs no change for new entries.
+- **Country flags** are drawn as pixel art in the page and used as `data:` images (allowed by `img-src`); `flag()` only draws codes that have an own-property entry in `FLAGS`.
 - **Routing:** check `Object.prototype.hasOwnProperty.call(byId, id)` before opening a launch, never a plain `byId[id]` check (otherwise `#launch-__proto__` crashes the page).
 - **If live data is ever added:** treat all API and cached data as untrusted, as `pixel-launch-control` does (sanitise text, reduce IDs to `[a-z0-9-]`, whitelist statuses, never use URLs or images from the API, fetch with `credentials:'omit'` and `referrerPolicy:'no-referrer'`, cache and back off). Remember that `localStorage` is shared by every Pages site under `thelegendtotam.github.io`.
 - **No credentials anywhere.** A paid API key can never go in client-side code; that would need a server or proxy (discuss first).
@@ -73,3 +75,4 @@ Run it from the project folder, then open http://localhost:8766/ and press Ctrl+
 ## Important decisions (and why)
 
 - **Secured on Dec 15, 2026** to match `pixel-launch-control`: split the original single file into HTML/CSS/JS (code moved as-is), self-hosted Three.js and fonts so visitors' IPs aren't sent to Google or Cloudflare, added a strict CSP and no-referrer policy, and fixed the `#launch-__proto__` router crash.
+- **Country flags and watch-live links** (Dec 15, 2026), ported from `pixel-launch-control` (same `FLAGS` art, `WATCH` list and `watchLink()`). Flags show in the launch list, globe labels, launch-row HUD and briefing; each site has a `cc` country code (Kourou uses `FR`). Flags are drawn, not emoji, because Windows shows flag emoji as letters.

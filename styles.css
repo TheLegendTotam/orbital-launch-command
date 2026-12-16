@@ -113,3 +113,4 @@ footer p{margin:0 0 6px;max-width:90ch}
 /* watch-live link in the launch briefing */
 .watch{margin:14px 0 0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .watch small{color:var(--mut);font-size:14px}
+.rc .cc{display:flex;align-items:center;margin-top:6px;color:var(--ink)}

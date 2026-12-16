@@ -18,12 +18,12 @@ const SITES={
 };
 const W='#e9ecef',BK='#1d1f24',DK='#2c2f37',RD='#d23b3b';
 const R={
- f9:{n:'Falcon 9',hm:70,d:3.7,st:[[45,W],[4.5,BK],[9,W]],fa:{h:13,d:5.2,c:W},legs:1,fins:1,fact:'Two stages; the first stage lands itself and flies again.'},
+ f9:{n:'Falcon 9',hd:'f9',hm:70,d:3.7,st:[[45,W],[4.5,BK],[9,W]],fa:{h:13,d:5.2,c:W},legs:1,fins:1,fact:'Two stages; the first stage lands itself and flies again.'},
  kin:{n:'Kinetica-1',hm:30,d:2.65,st:[[17,W],[1.2,'#2a5bd7'],[7,W]],fa:{h:5,d:2.65,c:W},fact:'Solid-fuel rocket from CAS Space, a Chinese Academy of Sciences spin-off.'},
  el:{n:'Electron',hm:18,d:1.2,st:[[12,DK],[.6,'#e2e2e2'],[2.4,DK]],fa:{h:2.5,d:1.2,c:DK},fact:'Carbon-composite rocket with 3D-printed, battery-pumped engines.'},
  a62:{n:'Ariane 62',hm:62,d:5.4,st:[[31,W],[3,'#3b3f48'],[10,W]],fa:{h:17,d:5.4,c:W},bo:{n:2,d:3.4,h:21,c:'#d9d9d9',nh:4,nc:'#2c2c30'},fact:'Europe’s big launcher in its two-booster setup.'},
  lm6a:{n:'Long March 6A',hm:50,d:3.35,st:[[28,W],[1.5,RD],[10,W]],fa:{h:9,d:4.2,c:W},bo:{n:4,d:2,h:15,c:'#cfd3d8',nh:3,nc:'#cfd3d8'},fact:'Kerosene-fuelled core with four solid boosters, flown from Taiyuan in northern China.'},
- ss:{n:'Starship',hm:123,d:9,st:[[69,'#c4c8ce'],[2,'#2e3138'],[36,'#d5d8dd']],fa:{h:14,d:9,c:'#d5d8dd'},fins:1,fact:'The biggest rocket ever flown: a Super Heavy booster plus the Starship upper stage, both built to be reused.'},
+ ss:{n:'Starship',hd:'ss',hm:123,d:9,st:[[69,'#c4c8ce'],[2,'#2e3138'],[36,'#d5d8dd']],fa:{h:14,d:9,c:'#d5d8dd'},fins:1,fact:'The biggest rocket ever flown: a Super Heavy booster plus the Starship upper stage, both built to be reused.'},
  lm8a:{n:'Long March 8A',hm:50,d:3.35,st:[[27,W],[1.5,RD],[11,W]],fa:{h:9,d:4.2,c:W},bo:{n:2,d:2.25,h:20,c:W,nh:3,nc:W},fact:'Upgraded Long March 8 built to launch China’s big internet constellations at a fast pace.'},
  vegc:{n:'Vega-C',hm:35,d:3.4,st:[[11.7,W],[1,BK],[8.4,W],[1,BK],[5,W]],fa:{h:7,d:3.4,c:W},fact:'Europe’s small launcher: three solid stages plus a liquid upper stage.'},
  vik:{n:'Vikram-I',hm:20,d:1.7,st:[[10,W],[.6,'#ff7a1a'],[4.5,W]],fa:{h:3.5,d:1.7,c:W},fact:'Skyroot Aerospace’s first orbital rocket, mostly solid-fuel.'},
@@ -163,7 +163,129 @@ function initShared(){
  FO=new T.MeshBasicMaterial({color:'#ff7a1a',transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
  FI=new T.MeshBasicMaterial({color:'#fff1b8',transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
 }
+/* ---------- detailed rockets (Falcon 9, Starship) ---------- */
+/* Built at real size in metres. Surface detail is painted on canvases in the page (colour + bump maps), so nothing is downloaded.
+   Canvas top = top of the part; u=0 faces +z, u=.25 faces +x (three.js cylinder/lathe UVs). */
+const TX={},GEO={},M2={};
+function skin(key,circ,len,ppm,p){
+ if(TX[key])return TX[key];
+ const W=Math.min(1024,Math.max(64,Math.round(circ*ppm))),H=Math.min(2048,Math.max(64,Math.round(len*ppm)));
+ const mk=b=>{const c=document.createElement('canvas');c.width=W;c.height=H;p(c.getContext('2d'),W,H,b,H/len,W/circ);const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
+ return TX[key]={map:mk(0),bump:mk(1)};
+}
+const mat2=(key,o)=>M2[key]||(M2[key]=new T.MeshStandardMaterial(o));
+const skinMat=(key,sk,o)=>mat2(key,Object.assign({map:sk.map,bumpMap:sk.bump,bumpScale:.012},o));
+// horizontal seams every `ev` metres, plus vertical seams at the given u positions
+function seams(x,W,H,my,len,ev,us,col,lw){x.fillStyle=col;for(let y=ev;y<len-.1;y+=ev)x.fillRect(0,H-y*my,W,lw);for(const u of us)x.fillRect(u*W,0,lw,H)}
+function envFor(r,sc){
+ const es=new T.Scene(),g=new T.SphereGeometry(50,32,16),p=g.attributes.position,c=[],top=new T.Color('#1d3550'),hor=new T.Color('#a9c3d8'),gnd=new T.Color('#2e2a26'),deep=new T.Color('#100e0d');
+ for(let i=0;i<p.count;i++){const y=p.getY(i)/50,k=y>0?hor.clone().lerp(top,Math.pow(y,.5)):gnd.clone().lerp(deep,Math.min(1,-y*2.5));c.push(k.r,k.g,k.b)}
+ g.setAttribute('color',new T.Float32BufferAttribute(c,3));es.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
+ const key=new T.Mesh(new T.PlaneGeometry(34,18),new T.MeshBasicMaterial({color:new T.Color(2.4,2.15,1.9),side:T.DoubleSide}));key.position.set(-22,26,28);key.lookAt(0,0,0);es.add(key);
+ const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(es,.02).texture;pm.dispose();
+}
+function bellGeo(rt,re,len){const k=`${rt},${re},${len}`;if(GEO[k])return GEO[k];
+ const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push(new T.Vector2(rt+(re-rt)*Math.pow(t,.55),len*(1-t)))}return GEO[k]=new T.LatheGeometry(pts,24)}
+// tangent ogive (or rounded, for Starship) on top of a lathe profile
+function noseProfile(pts,y0,R,L,round,n){for(let i=1;i<=n;i++){const t=i/n,rad=round?R*Math.sqrt(Math.max(0,1-Math.pow(t,2.4))):(()=>{const rho=(R*R+L*L)/(2*R),z=t*L;return Math.max(0,Math.sqrt(rho*rho-z*z)+R-rho)})();pts.push(new T.Vector2(i==n?0:Math.max(rad,.04),y0+t*L))}}
+function latticeTex(){if(TX.lat)return TX.lat;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+ x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(2,2,124,124);x.lineWidth=3;for(let i=-128;i<256;i+=18){x.beginPath();x.moveTo(i,0);x.lineTo(i+128,128);x.stroke();x.beginPath();x.moveTo(i+128,0);x.lineTo(i,128);x.stroke()}
+ const t=new T.CanvasTexture(c);t.anisotropy=4;return TX.lat=t}
+function gridFin(w,h,th){const g=new T.Group(),m=mat2('fin',{color:'#8d9096',metalness:.85,roughness:.4,map:latticeTex(),alphaTest:.5,side:T.DoubleSide});
+ for(const z of[-th/2,th/2]){const p=new T.Mesh(new T.PlaneGeometry(w,h),m);p.position.z=z;g.add(p)}
+ const fm=mat2('finf',{color:'#7d8087',metalness:.85,roughness:.4});
+ for(const[x,y,bw,bh]of[[0,h/2,w,.12],[0,-h/2,w,.12],[w/2,0,.12,h],[-w/2,0,.12,h]]){const b=new T.Mesh(new T.BoxGeometry(bw,bh,th),fm);b.position.set(x,y,0);g.add(b)}
+ return g}
+// thin half-pipe running up the side (cable raceway)
+function raceway(g,r,a,y0,len,rad,m){const o=new T.Mesh(new T.CylinderGeometry(rad,rad,len,8,1,false,-Math.PI/2,Math.PI),m);o.position.set(Math.sin(a)*r,y0+len/2,Math.cos(a)*r);o.rotation.y=a;g.add(o)}
+function engines(g,eng,list,rt,re,len,y,m){const geo=bellGeo(rt,re,len);for(const[x,z]of list){const b=new T.Mesh(geo,m);b.position.set(x,y,z);g.add(b);eng.push([x,z,re])}}
+const ringPos=(n,rad,off=0)=>Array.from({length:n},(_,i)=>{const a=off+i/n*Math.PI*2;return[Math.sin(a)*rad,Math.cos(a)*rad]});
+function flames(g,eng){const fl=new T.Group();
+ for(const[x,z,rr]of eng){const o=new T.Mesh(FG,FO);o.position.set(x,0,z);o.scale.set(rr*1.15,1,rr*1.15);const i=new T.Mesh(FG,FI);i.position.set(x,0,z);i.scale.set(rr*.65,1,rr*.65);i.userData.k=.55;fl.add(o,i)}
+ fl.visible=false;g.add(fl);return fl}
+
+const BELL=()=>mat2('bell',{color:'#4a3f38',metalness:.85,roughness:.32,side:T.DoubleSide});
+function buildF9(){
+ const g=new T.Group(),eng=[],r=1.83,C=Math.PI*3.66,add=(geo,m,y)=>{const o=new T.Mesh(geo,m);o.position.y=y;g.add(o);return o};
+ // nine Merlins: one in the middle, eight around it (the "octaweb")
+ engines(g,eng,[[0,0],...ringPos(8,1.25)],.16,.44,1.25,0,BELL());
+ add(new T.CylinderGeometry(r*.97,r*.97,.3,48),mat2('octa',{color:'#26272c',metalness:.5,roughness:.6}),1.35);
+ // first stage: white, sooty from re-entry, seams every 3.6 m
+ const L1=38.5,s1=skin('f9s1',C,L1,26,(x,W,H,b,my,mx)=>{x.fillStyle=b?'#808080':'#dfe1e4';x.fillRect(0,0,W,H);
+  if(!b){const gr=x.createLinearGradient(0,H,0,H*.05);gr.addColorStop(0,'rgba(52,47,43,.95)');gr.addColorStop(.25,'rgba(78,72,66,.65)');gr.addColorStop(.6,'rgba(105,100,95,.3)');gr.addColorStop(1,'rgba(120,116,112,0)');x.fillStyle=gr;x.fillRect(0,0,W,H);
+   for(let i=0;i<160;i++){const sx=hash(i,7)*W,sw=1+hash(i,9)*5,sh=H*(.15+hash(i,3)*.7);x.fillStyle=`rgba(62,57,52,${.08+hash(i,5)*.22})`;x.fillRect(sx,H-sh,sw,sh)}
+   x.fillStyle='rgba(40,40,44,.9)';x.fillRect(0,H-1.2*my,W,1.2*my)}
+  seams(x,W,H,my,L1,3.6,[0,.5],b?'#3c3c3c':'rgba(110,115,122,.45)',Math.max(1,my*.06))});
+ add(new T.CylinderGeometry(r,r,L1,48),skinMat('f9s1',s1,{metalness:.05,roughness:.62,envMapIntensity:.45}),1.5+L1/2);
+ const white=mat2('f9w',{color:'#d6d8dc',metalness:.05,roughness:.55,envMapIntensity:.45});
+ raceway(g,r,1.15,3,L1-1.5,.16,white);
+ // landing legs, folded against the body
+ const lm=mat2('leg',{color:'#1c1d21',metalness:.35,roughness:.5}),ls=new T.Shape();ls.moveTo(-.46,0);ls.lineTo(.46,0);ls.lineTo(.2,9.6);ls.lineTo(-.2,9.6);ls.closePath();
+ const lg=GEO.leg||(GEO.leg=new T.ExtrudeGeometry(ls,{depth:.32,bevelEnabled:false}));
+ for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,p=new T.Group();p.position.set(Math.sin(a)*r,.9,Math.cos(a)*r);p.rotation.y=a;p.add(new T.Mesh(lg,lm));const ft=new T.Mesh(new T.BoxGeometry(1.1,.3,.55),lm);ft.position.set(0,.15,.28);p.add(ft);g.add(p)}
+ // black carbon-fibre interstage with the four grid fins folded flat
+ const yI=1.5+L1,LI=6.2,si=skin('f9is',C,LI,26,(x,W,H,b)=>{x.fillStyle=b?'#808080':'#1b1c20';x.fillRect(0,0,W,H);for(let i=0;i<W*H/14;i++){const v=hash(i,11);x.fillStyle=b?`rgba(${v>.5?160:90},${v>.5?160:90},${v>.5?160:90},.25)`:`rgba(255,255,255,${v*.035})`;x.fillRect(hash(i,13)*W,hash(i,17)*H,2,1)}
+  x.fillStyle=b?'#555':'#3a3c42';x.fillRect(0,0,W,3);x.fillRect(0,H-3,W,3)});
+ add(new T.CylinderGeometry(r,r,LI,48),skinMat('f9is',si,{metalness:.25,roughness:.55}),yI+LI/2);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2,f=gridFin(1.25,1.45,.18);f.position.set(Math.sin(a)*(r+.22),yI+LI-1.2,Math.cos(a)*(r+.22));f.rotation.y=a;g.add(f)}
+ // second stage
+ const y2=yI+LI,L2=8.8,s2=skin('f9s2',C,L2,26,(x,W,H,b,my)=>{x.fillStyle=b?'#808080':'#e2e4e7';x.fillRect(0,0,W,H);seams(x,W,H,my,L2,2.9,[0],b?'#3c3c3c':'rgba(110,115,122,.4)',Math.max(1,my*.06))});
+ add(new T.CylinderGeometry(r,r,L2,48),skinMat('f9s2',s2,{metalness:.05,roughness:.55,envMapIntensity:.45}),y2+L2/2);
+ raceway(g,r,1.15,y2+.4,L2-.8,.13,white);
+ // fairing: boat-tail, cylinder, tangent ogive; the two halves meet at u=.25/.75
+ const y3=y2+L2,fr=2.6,pts=[new T.Vector2(r,y3),new T.Vector2(fr,y3+1.6)];for(let i=1;i<=6;i++)pts.push(new T.Vector2(fr,y3+1.6+i*1.05));
+ noseProfile(pts,y3+7.9,fr,70-(y3+7.9),0,14);
+ const sf=skin('f9fa',Math.PI*5.2,70-y3,24,(x,W,H,b,my)=>{x.fillStyle=b?'#808080':'#e4e6e9';x.fillRect(0,0,W,H);seams(x,W,H,my,70-y3,3.2,[],b?'#555':'rgba(120,125,132,.3)',1);
+  x.fillStyle=b?'#2a2a2a':'rgba(90,95,102,.7)';x.fillRect(W*.25-1,0,3,H);x.fillRect(W*.75-1,0,3,H)});
+ add(new T.LatheGeometry(pts,48),skinMat('f9fa',sf,{metalness:.05,roughness:.5,envMapIntensity:.45}),0);
+ g.userData={h:70,r:fr,eng,fl:flames(g,eng)};
+ return g;
+}
+
+function buildSS(){
+ const g=new T.Group(),eng=[],r=4.5,C=Math.PI*9,add=(geo,m,y)=>{const o=new T.Mesh(geo,m);o.position.y=y;g.add(o);return o};
+ const TA=2.74,TU=TA/(Math.PI*2);   // heat-shield tiles face this way (u centre of the tiled half)
+ // 33 Raptors: 3 in the middle, 10 around them, 20 on the outside
+ engines(g,eng,[...ringPos(3,.95),...ringPos(10,2.45,.3),...ringPos(20,3.85,.1)],.3,.58,2.1,0,BELL());
+ add(new T.CylinderGeometry(r*.98,r*.98,.4,64),mat2('ssheat',{color:'#2a2b2f',metalness:.6,roughness:.5}),2.3);
+ // stainless steel: rings welded every 1.83 m, each ring a slightly different tone, heat-staining at the bottom
+ const steel=(x,W,H,b,my,len,stain)=>{x.fillStyle=b?'#808080':'#d3d7dd';x.fillRect(0,0,W,H);
+  for(let y=0,i=0;y<len;y+=1.83,i++){const v=hash(i,21);if(!b){x.fillStyle=`rgba(${v>.5?255:60},${v>.5?255:62},${v>.5?255:70},${.04+hash(i,23)*.07})`;x.fillRect(0,H-(y+1.83)*my,W,1.83*my)}
+   x.fillStyle=b?'#5a5a5a':'rgba(120,124,130,.6)';x.fillRect(0,H-y*my,W,Math.max(1,my*.05));x.fillRect(hash(i,25)*W,H-(y+1.83)*my,Math.max(1,my*.04),1.83*my)}
+  if(!b){for(let i=0;i<W*H/40;i++){x.fillStyle=`rgba(255,255,255,${hash(i,29)*.05})`;x.fillRect(hash(i,31)*W,hash(i,37)*H,1,3)}
+   if(stain){const gr=x.createLinearGradient(0,H,0,H-stain*my);gr.addColorStop(0,'rgba(70,52,38,.8)');gr.addColorStop(.4,'rgba(120,86,60,.45)');gr.addColorStop(.75,'rgba(90,96,140,.18)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,H-stain*my,W,stain*my)}}};
+ const ST={metalness:.9,roughness:.26};
+ // booster, open at the bottom so the engines show
+ const yB=1.4,LB=70-yB,sb=skin('ssb',C,LB,14,(x,W,H,b,my)=>steel(x,W,H,b,my,LB,9));
+ add(new T.CylinderGeometry(r,r,LB,64,1,true),skinMat('ssb',sb,ST),yB+LB/2).material.side=T.DoubleSide;
+ raceway(g,r,TA+Math.PI*.8,6,LB-8,.45,mat2('ssr',{color:'#b8bcc2',metalness:.85,roughness:.35}));
+ for(let i=0;i<3;i++){const a=TA+Math.PI/3+i*Math.PI*2/3,f=gridFin(4.2,3.2,.5);f.rotation.x=-Math.PI/2;const p=new T.Group();p.add(f);f.position.z=0;p.position.set(Math.sin(a)*(r+1.6),66.5,Math.cos(a)*(r+1.6));p.rotation.y=a;g.add(p)}
+ // vented hot-staging ring
+ const LH=2.4,sh=skin('ssh',C,LH,14,(x,W,H,b)=>{x.fillStyle=b?'#808080':'#bfc3c9';x.fillRect(0,0,W,H);const n=48,vw=W/n;for(let i=0;i<n;i++){x.fillStyle=b?'#202020':'#16171a';x.fillRect(i*vw+vw*.18,H*.18,vw*.64,H*.64)}});
+ add(new T.CylinderGeometry(r,r,LH,64),skinMat('ssh',sh,ST),70+LH/2);
+ // ship: steel on one side, black hexagonal heat-shield tiles on the other, nose rounded
+ const yS=70+LH,LS=108.5-yS,LN=123-108.5;
+ const tiles=(x,W,H,b,mx)=>{const s=.9*mx,hh=s*.866;x.save();x.beginPath();const u0=(TU-.25)*W;x.rect(u0,0,W/2,H);x.rect(u0+W,0,W/2,H);x.rect(u0-W,0,W/2,H);x.clip();
+  x.fillStyle=b?'#303030':'#26272b';x.fillRect(0,0,W,H);
+  for(let row=0,y=0;y<H+hh;row++,y+=hh)for(let cx=(row%2)*s/2;cx<W+s;cx+=s){const v=hash(row,Math.round(cx));x.fillStyle=b?'#9a9a9a':`rgb(${24+v*14},${25+v*14},${29+v*14})`;x.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;x.lineTo(cx+Math.cos(a)*s*.48,y+Math.sin(a)*s*.48)}x.fill()}
+  x.restore()};
+ const ss=skin('sss',C,LS,14,(x,W,H,b,my,mx)=>{steel(x,W,H,b,my,LS,0);tiles(x,W,H,b,mx)});
+ add(new T.CylinderGeometry(r,r,LS,64),skinMat('sss',ss,{metalness:.75,roughness:.38}),yS+LS/2);
+ const np=[new T.Vector2(r,108.5)];noseProfile(np,108.5,r,LN,1,16);
+ const sn=skin('ssn',C,LN,14,(x,W,H,b,my,mx)=>{steel(x,W,H,b,my,LN,0);tiles(x,W,H,b,mx)});
+ add(new T.LatheGeometry(np,64),skinMat('ssn',sn,{metalness:.75,roughness:.38}),0);
+ // flaps sit where tiles meet steel: big ones at the back, small ones up on the nose
+ const fm=mat2('flap',{color:'#232428',metalness:.4,roughness:.6});
+ const flap=(pts,y,rad,a)=>{const sh2=new T.Shape();sh2.moveTo(0,0);for(const[px,py]of pts)sh2.lineTo(px,py);sh2.closePath();const geo=new T.ExtrudeGeometry(sh2,{depth:.4,bevelEnabled:false});geo.translate(0,0,-.2);
+  const o=new T.Mesh(geo,fm);o.position.set(Math.sin(a)*rad,y,Math.cos(a)*rad);o.rotation.y=a-Math.PI/2;g.add(o)};
+ for(const s of[-1,1]){const a=TA+s*Math.PI/2;flap([[3.3,.8],[3.3,8.2],[0,10]],yS+1,r-.3,a);flap([[2.3,1.4],[2.3,4.6],[0,6.4]],110.2,r-.6,a)}
+ g.userData={h:123,r:r+3.3,eng,fl:flames(g,eng)};
+ return g;
+}
+const HD={f9:buildF9,ss:buildSS};
+
 function makeRocket(s){
+ if(s.hd&&HD[s.hd])return HD[s.hd]();
  const g=new T.Group(),r=s.d/2,eng=[];
  const add=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
  const bH=Math.max(.8,s.d*.32),base=bH*.92;
@@ -283,7 +405,7 @@ function initGlobe(){
  const cU={map:{value:tex(tx.cloud)},sun:{value:new T.Vector3(1,0,0)}},cloud=new T.Mesh(new T.SphereGeometry(1.012,96,64),new T.ShaderMaterial({uniforms:cU,vertexShader:EV,fragmentShader:CF,transparent:true,depthWrite:false}));earth.add(cloud);
  sc.add(new T.Mesh(new T.SphereGeometry(1.16,64,48),new T.ShaderMaterial({vertexShader:AV,fragmentShader:AF,side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false})));
  starfield(sc,2200,80,1.6);
- sc.add(new T.AmbientLight('#9cc4d8',.65));const dl=new T.DirectionalLight('#ffffff',1.1);dl.position.set(2,3,5);sc.add(dl);
+ sc.add(new T.AmbientLight('#9cc4d8',.65));const dl=new T.DirectionalLight('#ffffff',1.1);dl.position.set(2,3,5);sc.add(dl);envFor(r,sc);
  const rings=[];for(const[rad,rx,rz,op]of[[1.55,1.15,.3,.22],[1.75,1.35,-.5,.12]]){const m=new T.Mesh(new T.RingGeometry(rad,rad+.004,160),new T.MeshBasicMaterial({color:'#3fe0ff',transparent:true,opacity:op,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.set(rx,0,rz);sc.add(m);
   const sat=new T.Mesh(new T.SphereGeometry(.012,8,8),new T.MeshBasicMaterial({color:'#bff6ff'}));m.add(sat);rings.push({m,sat,rad,sp:.25+rings.length*.15})}
  /* markers */
@@ -354,7 +476,7 @@ function initLineup(){
  const el=$('#lbox'),cv=$('#row'),r=mkRenderer(cv),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,1,6000);
  sc.fog=new T.Fog('#081626',300,1400);
  sc.add(new T.HemisphereLight('#a9d4ff','#1a1410',.75));const dl=new T.DirectionalLight('#ffe9cf',1.1);dl.position.set(-60,120,140);sc.add(dl);
- const rim=new T.DirectionalLight('#3fe0ff',.5);rim.position.set(80,40,-120);sc.add(rim);
+ const rim=new T.DirectionalLight('#3fe0ff',.5);rim.position.set(80,40,-120);sc.add(rim);envFor(r,sc);
  starfield(sc,1200,3000,1.4);
  const os=[];let x=0;
  for(const l of order){const s=R[l.r],rk=makeRocket(s),w=Math.max(10,rk.userData.r*2+10);x+=w/2;rk.position.x=x;sc.add(rk);os.push({l,s,rk,x,ph:'idle',y:0,v:0,t0:0});x+=w/2}
@@ -376,7 +498,7 @@ function initLineup(){
   for(const q of os)stepRocket(q,dt,now,F,S,.35);F.step(dt);S.step(dt);r.render(sc,cam)}
  return{frame,setFi,os,all:()=>os.forEach((o,i)=>setTimeout(()=>launch(o),i*180)),reset:()=>{os.forEach(resetR);F.clear();S.clear()},launchId:id=>{const o=os.find(o=>o.l.id==id);o&&launch(o)},fi:()=>fi};
 }
-$('#cards').innerHTML=order.map((l,i)=>`<a class="rc" href="#launch-${l.id}" data-i="${i}"><b>${esc(R[l.r].n)}</b><span>${esc(l.m)}</span><span class="cd" data-cd="${l.id}"></span></a>`).join('');
+$('#cards').innerHTML=order.map((l,i)=>`<a class="rc" href="#launch-${l.id}" data-i="${i}"><b>${esc(R[l.r].n)}</b><span>${esc(l.m)}</span>${hasFlag(SITES[l.s].cc)?`<span class="cc">${flag(SITES[l.s].cc)}${esc(FLAGS[SITES[l.s].cc].n)}</span>`:''}<span class="cd" data-cd="${l.id}"></span></a>`).join('');
 $('#cards').addEventListener('mouseover',e=>{const c=e.target.closest('.rc');if(c&&LN)LN.setFi(+c.dataset.i)});
 $('#cards').addEventListener('focusin',e=>{const c=e.target.closest('.rc');if(c&&LN)LN.setFi(+c.dataset.i)});
 $('#pv').addEventListener('click',()=>LN&&LN.setFi(LN.fi()-1,true));
@@ -390,7 +512,7 @@ function initPad(){
  const el=$('#pbox'),cv=$('#pad'),r=mkRenderer(cv),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.5,8000);
  sc.fog=new T.Fog('#0a1626',200,900);
  sc.add(new T.HemisphereLight('#9fc6ff','#20160e',.8));const dl=new T.DirectionalLight('#ffe2c0',1.15);dl.position.set(120,160,90);sc.add(dl);
- const rim=new T.DirectionalLight('#3fe0ff',.55);rim.position.set(-120,60,-100);sc.add(rim);
+ const rim=new T.DirectionalLight('#3fe0ff',.55);rim.position.set(-120,60,-100);sc.add(rim);envFor(r,sc);
  const glow=new T.PointLight('#ff8a2a',0,260,2);glow.position.set(0,6,0);sc.add(glow);
  starfield(sc,1500,4000,1.5);
  const gnd=new T.Mesh(new T.CircleGeometry(1500,64),new T.MeshStandardMaterial({color:'#141c23',metalness:.3,roughness:.9}));gnd.rotation.x=-Math.PI/2;sc.add(gnd);

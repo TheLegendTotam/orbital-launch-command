@@ -1,0 +1,75 @@
+# Orbital Launch Command
+
+A sci-fi "command bridge" page with a spinning 3D Earth: launch sites rise off the globe as glowing 3D rockets with live countdowns, plus a 3D launch-pad briefing with a liftoff simulation and a to-scale lineup of upcoming rockets.
+
+- **Repository:** https://github.com/TheLegendTotam/orbital-launch-command (public)
+- **Hosting:** none yet. If GitHub Pages is turned on (deploy from `main` / root), **every push to `main` goes live within a minute or two.**
+- Sister project: `pixel-launch-control` (same owner, same rules).
+
+## Workflow rules (non-negotiable)
+
+1. **Never push to `main` or deploy without the owner's explicit approval for that specific change.** An approval for one change does not carry over to the next.
+2. Make every change locally first. Run the local server (below) and let the owner test before anything is pushed.
+3. **Substantial changes go on a separate branch** (e.g. `feature/<topic>`). Ask before pushing a branch, and merge into `main` only with approval.
+4. Commit only when asked. Use clear messages: a summary line, then a short bullet list of what changed.
+5. **Commit identity:** `TheLegendTotam <124314096+TheLegendTotam@users.noreply.github.com>`, set in the repo's local git config with `user.useConfigOnly=true`. Never commit with a real name or personal email.
+6. Before pushing anything, check for secrets, personal info and local file paths. This file is committed to the public repo (though excluded from the website by `_config.yml`), so keep it free of them; private notes belong in the git-ignored `CLAUDE.local.md`.
+7. Turning on GitHub Pages, changing repo visibility or adding any external service needs the owner's approval.
+
+## Goals
+
+- A fun, fast, single-page 3D view of upcoming launches.
+- No build step, no npm dependencies, no backend, no accounts, no tracking, and no secrets anywhere.
+- No third-party requests: everything the page loads is served from the site itself.
+
+## Technology stack
+
+- Plain HTML + CSS + vanilla JavaScript. No frameworks, no bundler.
+- **Three.js r128**, self-hosted as `vendor/three-r128.min.js` (MIT, licence in `vendor/LICENSE-three.txt`). It is byte-identical to the npm package `three@0.128.0` (verified against the registry's sha512 integrity). If it is ever upgraded, verify the new file the same way and keep the licence alongside it.
+- **Fonts:** self-hosted Chakra Petch (400–700) and Share Tech Mono (`fonts/`, Latin + Latin Extended, `.woff2`) under the SIL OFL 1.1. The licence files must stay alongside the fonts.
+- **Data:** a built-in schedule snapshot inside `script.js` (Dec 15, 2026, from Space Launch Live and SpaceNexus, credited in the footer). There is no live data feed.
+- **Local dev server:** `dev/serve.mjs`, Node built-ins only, git-ignored and never deployed.
+
+## File layout
+
+```
+index.html        Markup, CSP + referrer meta tags, footer credits
+styles.css        @font-face rules, then all page styles (CSS custom properties in :root)
+script.js         All behaviour (classic script, loaded after three)
+vendor/           three-r128.min.js + LICENSE-three.txt
+fonts/            9 woff2 files + OFL-ChakraPetch.txt + OFL-ShareTechMono.txt
+.gitignore        Secrets, logs, OS/editor files, dev/, .claude/, CLAUDE.local.md, node_modules/
+_config.yml       GitHub Pages: excludes CLAUDE.md / CLAUDE.local.md from the published site
+CLAUDE.md         This file (in the repo, not on the website)
+dev/serve.mjs     Local-only preview server (git-ignored)
+.claude/          Local Claude Code config: launch.json with server name "site", port 8766 (git-ignored)
+```
+
+## Security model (keep these properties)
+
+- **CSP** (meta tag in `index.html`): `default-src 'none'`; scripts, styles and fonts from `'self'` only; images `'self'` and `data:`; `connect-src 'none'`. No `'unsafe-inline'` for scripts **or styles**: no inline `<script>`, no `<style>` blocks, no `style="..."` attributes in markup or `innerHTML` templates (setting `el.style.x` from JS is fine), no inline event handlers, no `eval`. **Adding any external host, or any network request, means updating the CSP and getting approval first.**
+- **Referrer:** `<meta name="referrer" content="no-referrer">`.
+- **HTML output:** anything that isn't a constant must go through `esc()` inside `innerHTML` templates, or be set with `textContent`.
+- **Routing:** check `Object.prototype.hasOwnProperty.call(byId, id)` before opening a launch, never a plain `byId[id]` check (otherwise `#launch-__proto__` crashes the page).
+- **If live data is ever added:** treat all API and cached data as untrusted, as `pixel-launch-control` does (sanitise text, reduce IDs to `[a-z0-9-]`, whitelist statuses, never use URLs or images from the API, fetch with `credentials:'omit'` and `referrerPolicy:'no-referrer'`, cache and back off). Remember that `localStorage` is shared by every Pages site under `thelegendtotam.github.io`.
+- **No credentials anywhere.** A paid API key can never go in client-side code; that would need a server or proxy (discuss first).
+
+## Cost guardrails (goal: $0 per year)
+
+- Nothing in this project can bill anyone: no backend, database, analytics, API keys or payment-linked service.
+- **No paid or metered service without the owner's explicit approval**, and only free tiers with a hard cap that fails closed.
+- **Keep the repo public** (Pages on a private repo needs a paid plan). No Git LFS, Packages or Codespaces. Keep the published site under 5 MB (currently about 1 MB, mostly Three.js).
+
+## Local development
+
+```powershell
+node dev/serve.mjs
+```
+
+Run it from the project folder, then open http://localhost:8766/ and press Ctrl+C to stop. In Claude Code, `preview_start` with the name `site` runs the same thing. The server listens on 127.0.0.1 only, answers only GET/HEAD for localhost, and serves only allowlisted file types inside the project (never dot-files or `dev/`).
+
+**PowerShell note:** the owner's execution policy is the Windows default, so `npm.ps1` is blocked. Use `npm.cmd` / `npx.cmd` if npm is ever needed, and **never change the execution policy**.
+
+## Important decisions (and why)
+
+- **Secured on Dec 15, 2026** to match `pixel-launch-control`: split the original single file into HTML/CSS/JS (code moved as-is), self-hosted Three.js and fonts so visitors' IPs aren't sent to Google or Cloudflare, added a strict CSP and no-referrer policy, and fixed the `#launch-__proto__` router crash.

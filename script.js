@@ -154,8 +154,8 @@ const ROCKET_ALIAS={f9:['Falcon 9'],fh:['Falcon Heavy'],kin:['Kinetica 1'],el:['
  lm8a:['Long March 8A'],vegc:['Vega C'],vik:['Vikram-1','Vikram-I'],lm10a:['Long March 10A'],hyp3:['Hyperbola-3']};
 /* Rockets without their own spec get a model from buildGen() with roughly the right shape:
    [name test, height m, diameter m, colour, boosters [count, diameter, height], engines [count, ring radius share], legs] */
-const SHAPES=[[/newglenn/,98,7,W,0,[7,.62],1],[/soyuz/,46,2.95,'#b9beb8',[4,2.7,19],[4,.4]],[/vulcan/,62,5.4,W,[2,1.6,20],[2,.42]],[/atlasv/,52,3.8,'#b8733a',[2,1.6,17],[2,.42]],
- [/^h3/,57,5.2,'#c87838',0,[3,.5]],[/^h2a/,53,4,'#c87838',[2,2.5,15]],[/lvm3/,43,4,W,[2,3.2,26],[2,.42]],[/gslv/,49,2.8,W,[4,2.1,20]],[/pslv/,44,2.8,W,[4,1,12]],[/sslv/,34,2,W],
+const SHAPES=[[/newglenn/,98,7,W,0,[7,.62],1],[/soyuz/,46,2.95,'#b9beb8',[4,2.7,19],[4,.4]],[/vulcan/,62,5.4,W,[2,1.6,20],[2,.42]],
+ [/^h2a/,53,4,'#c87838',[2,2.5,15]],[/lvm3/,43,4,W,[2,3.2,26],[2,.42]],[/gslv/,49,2.8,W,[4,2.1,20]],[/pslv/,44,2.8,W,[4,1,12]],[/sslv/,34,2,W],
  [/longmarch5/,57,5,W,[4,3.35,27],[2,.42]],[/longmarch7/,53,3.35,W,[4,2.25,27],[2,.42]],[/longmarch12/,62,3.8,W,0,[4,.5]],[/longmarch[23]/,50,3.35,W,0,[4,.5]],[/longmarch11/,21,2,W],[/longmarch6/,29,3.35,W],[/longmarch/,50,3.35,W,0,[2,.42]],
  [/zhuque3/,66,4.5,'#c4c8ce',0,[9,.68],1],[/zhuque/,49,3.35,W,0,[4,.5]],[/tianlong3/,71,3.8,W,0,[9,.68],1],[/ceres/,20,1.4,W],[/kuaizhou/,25,2.2,W],[/jielong/,31,2.65,W],[/gravity/,29,2.65,W,[4,2.65,18]],
  [/ariane64/,62,5.4,W,[4,3.4,21]],[/neutron/,43,7,DK,0,[9,.68],1],[/antares/,42,3.9,W,0,[7,.62]],[/minotaur/,24,2.3,W],[/pegasus/,17,1.3,W],[/alpha/,29,2,DK,0,[4,.5]],[/rocket4/,19,1.8,W,0,[2,.42]],
@@ -174,10 +174,11 @@ function rocketKey(c){
  const n=norm(c.rn),f=norm(c.rf);
  const k=findAlias(ROCKET_ALIAS,a=>a==n||a==f||f.startsWith(a+'block'));
  if(k)return k;
- const id='x'+(f||n).slice(0,24);
+ const id='x'+(family(n)?n:f||n).slice(0,24);
  if(!Object.prototype.hasOwnProperty.call(R,id)){
+  const fam=family(n)||family(f);if(fam){R[id]=Object.assign({n:clean(c.rn||c.rf,40),key:id},fam);return id}
   const hit=SHAPES.find(([re])=>re.test(n)||re.test(f)),[,hm,d,col,bo,en,legs]=hit||[0,40,3,W];
-  let b=bo;const h3=/^h3\d([24])/.exec(n);if(h3)b=[+h3[1],2.5,15];   // H3-22, H3-24: the last digit is the booster count
+  const b=bo;
   const fh=hm*.18,body=hm-fh,low=body*.62,band=BANDS[[...id].reduce((a,ch)=>a+ch.charCodeAt(0),0)%BANDS.length],r=d/2,re=en?r*Math.min(.3,1.5/en[0]):r*.5;
   R[id]={n:clean(c.rn||c.rf,40)||'Unknown rocket',key:id,hm,d,st:[[low,col],[hm*.03,band],[body-low-hm*.03,col]],fa:{h:fh,d,c:col==DK?DK:W},
    x:{en:{lay:[en?[en[0],r*en[1]]:[1,0]],rt:re*.4,re,len:Math.max(.5,re*1.9)},boOff:b&&b[0]==2?Math.PI/2:Math.PI/4},
@@ -455,7 +456,7 @@ function buildSS(){
  g.userData={h:123,r:r+3.3,eng,fl:flames(g,eng)};
  return g;
 }
-const HD={f9:buildF9,ss:buildSS};
+const HD={f9:buildF9,ss:buildSS,av:buildAtlas,h3:buildH3};
 
 /* ---------- detailed rockets: everything else, built from the spec in R ---------- */
 /* Uses the spec's stages (st), fairing (fa), boosters (bo), legs/fins, plus x: engine layout (en, boEn), national flag painted
@@ -509,9 +510,154 @@ function buildGen(s){
  return g;
 }
 
+/* ---------- shared parts for the Atlas V and H3 models ---------- */
+/* kit: small helper bound to one rocket group. cyl/lathe place painted parts, decal wraps a picture round the body. */
+function kit(){
+ const g=new T.Group(),eng=[];
+ const add=(geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+ const cyl=(key,r0,r1,y0,y1,p,o,ppm=22)=>{const h=y1-y0;return add(new T.CylinderGeometry(r1,r0,h,72),skinMat(key,skin(key,Math.PI*2*Math.max(r0,r1),h,ppm,(x,W,H,b,my,mx)=>p(x,W,H,b,my,mx,h)),o),0,y0+h/2)};
+ const decal=(m,r0,r1,y,h,w,a)=>add(new T.CylinderGeometry(r1+.012,r0+.012,h,20,1,true,a-w/r0/2,w/r0),m,0,y);
+ return{g,eng,add,cyl,decal};
+}
+/* lettering that runs down the body, first letter at the top */
+function textMat(s,col){const k='txt'+s+col;if(M2[k])return M2[k];const c=document.createElement('canvas');c.width=192;c.height=192*s.length;const x=c.getContext('2d');x.fillStyle=col;x.font='bold 190px Arial,Helvetica,sans-serif';x.textAlign='center';x.textBaseline='middle';
+ [...s].forEach((ch,i)=>{x.save();x.translate(96,96+i*192);x.rotate(Math.PI/2);x.fillText(ch,0,8);x.restore()});
+ const t=new T.CanvasTexture(c);t.anisotropy=16;return mat2(k,{map:t,transparent:true,depthWrite:false,metalness:.05,roughness:.6,envMapIntensity:.4})}
+const grey=v=>`rgb(${v},${v},${v})`;
+/* sprayed foam or bare metal: mottled patches, fine grain, faint rings */
+const mottled=(col,amt,ring)=>(x,W,H,b,my,mx,len)=>{x.fillStyle=b?'#808080':col;x.fillRect(0,0,W,H);
+ for(let i=0;i<150;i++){const v=hash(i,201),q=(.8+hash(i,202)*2.2)*mx,px=hash(i,204)*W,py=hash(i,205)*H;for(const ox of[-W,0,W]){if(px+ox<-q||px+ox>W+q)continue;const gr=x.createRadialGradient(0,0,0,0,0,q),co=v>.5?`255,240,215,${amt*(v-.35)*.8}`:`50,20,0,${amt*(.65-v)*.8}`;gr.addColorStop(0,`rgba(${co})`);gr.addColorStop(1,`rgba(${co.replace(/,[^,]*$/,',0')})`);x.save();x.translate(px+ox,py);x.scale(1,.55*my/mx);x.fillStyle=gr;x.fillRect(-q,-q,2*q,2*q);x.restore()}}
+ for(let i=0;i<W*H/60;i++){const v=hash(i,206);x.fillStyle=v>.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)';x.fillRect(hash(i,207)*W,hash(i,208)*H,2,2)}
+ if(ring)seams(x,W,H,my,len,ring,[],b?'#5c5c5c':'rgba(60,30,10,.28)',Math.max(1,my*.05))};
+/* vertical stiffening ribs, with frames every so often */
+const ribbed=(col,n,frame)=>(x,W,H,b,my,mx,len)=>{x.fillStyle=b?'#808080':col;x.fillRect(0,0,W,H);const w=W/n;
+ for(let i=0;i<n;i++){x.fillStyle=b?'#c8c8c8':'rgba(255,255,255,.2)';x.fillRect(i*w,0,w*.4,H);x.fillStyle=b?'#4a4a4a':'rgba(40,40,30,.2)';x.fillRect((i+.62)*w,0,w*.3,H)}
+ if(frame)seams(x,W,H,my,len,frame,[],b?'#d0d0d0':'rgba(70,70,60,.35)',Math.max(1,my*.06));
+ x.fillStyle=b?'#dcdcdc':'rgba(60,60,55,.45)';x.fillRect(0,0,W,Math.max(2,my*.07));x.fillRect(0,H-Math.max(2,my*.07),W,my)};
+const plain=(col,ev)=>(x,W,H,b,my,mx,len)=>{x.fillStyle=b?'#808080':col;x.fillRect(0,0,W,H);
+ if(!b)for(let i=0;i<40;i++){x.fillStyle=`rgba(70,68,64,${hash(i,211)*.05})`;x.fillRect(hash(i,212)*W,hash(i,213)*H,1+hash(i,214)*3,H*.3)}
+ if(ev)seams(x,W,H,my,len,ev,[0,.5],b?'#404040':'rgba(105,110,118,.4)',Math.max(1,my*.045))};
+const FOAM={metalness:0,roughness:.92,envMapIntensity:.3},GLOSS={metalness:.05,roughness:.42,envMapIntensity:.5};
+/* strap-on solid booster: nozzle, painted casing with segment joints, nose cone leaning towards the core */
+function solid(K,key,a,core,br,len,nose,lean){
+ const{g,eng}=K,o=new T.Group(),d=core+br+.12,nz=[Math.sin(a)*d,Math.cos(a)*d],nl=br*1.05,add=(geo,m,y)=>{const q=new T.Mesh(geo,m);q.position.y=y;o.add(q);return q};
+ engines(g,eng,[nz],br*.34,br*.72,nl,0,BELL());
+ const bl=len-nose-nl*.9,y0=nl*.9;
+ add(new T.CylinderGeometry(br*1.06,br*1.1,.8,40),mat2('srbskirt',{color:'#c9ccd1',metalness:.15,roughness:.55}),y0+.4);
+ add(new T.CylinderGeometry(br,br,bl,40),skinMat(key,skin(key,Math.PI*2*br,bl,22,(x,W,H,b,my,mx)=>plain('#e3e5e8',bl/4)(x,W,H,b,my,mx,bl)),PAINT),y0+bl/2);
+ const pts=[new T.Vector2(br,0)];noseProfile(pts,0,br,nose,0,14);const cone=new T.LatheGeometry(pts,40),p=cone.attributes.position;
+ if(lean)for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)-br*.75*Math.pow(p.getY(i)/nose,1.6));   // -z faces the core once the booster is turned into place
+ cone.computeVertexNormals();add(cone,mat2('srbnose',{color:'#e3e5e8',metalness:.05,roughness:.5,envMapIntensity:.45}),y0+bl);
+ const st=mat2('strut',{color:'#50555c',metalness:.6,roughness:.45});for(const y of[y0+1.1,y0+bl*.93])for(const q of[-.35,.35]){const s=add(new T.CylinderGeometry(.07,.07,.5,10),st,y);s.rotation.x=Math.PI/2;s.position.x=q*br;s.position.z=-br}
+ o.position.set(nz[0],0,nz[1]);o.rotation.y=a;g.add(o);
+}
+const pipe=(K,r,a,y0,y1,rad,m)=>{const o=K.add(new T.CylinderGeometry(rad,rad,y1-y0,18),m,Math.sin(a)*(r+rad*.75),(y0+y1)/2,Math.cos(a)*(r+rad*.75));
+ for(const y of[y0,y1]){const e=K.add(new T.SphereGeometry(rad,18,12),m,o.position.x,y,o.position.z);e.scale.y=1.8}
+ for(let y=y0+2;y<y1-1;y+=3.2){const c=K.add(new T.BoxGeometry(rad*2.7,.16,rad*2.4),mat2('strut',{color:'#50555c',metalness:.6,roughness:.45}),Math.sin(a)*(r+rad*.6),y,Math.cos(a)*(r+rad*.6));c.rotation.y=a}};
+
+/* ---------- Atlas V: bronze first stage, one RD-180 with two nozzles, white Centaur; Starliner or a fairing on top ----------
+   cfg: crew (Starliner, no fairing), fd fairing diameter, bo boosters, gem (GEM 63 instead of AJ-60A), h total height */
+function buildAtlas(s){
+ const K=kit(),{g,eng,add,cyl,decal}=K,c=s.cfg,k=s.key,r=1.905,rc=1.525,F=.62;
+ engines(g,eng,[[-.98,0],[.98,0]],.3,.72,2.2,0,BELL());
+ add(new T.CylinderGeometry(.6,.75,.7,32),mat2('rdhead',{color:'#5b5f66',metalness:.7,roughness:.4}),0,2.35);
+ cyl('avaft',r*1.03,r,1.9,4.3,ribbed('#b9a184',60),PAINT);
+ cyl('avrp',r,r,4.3,15.2,mottled('#9c6b45',.3,1.9),{metalness:.35,roughness:.55,envMapIntensity:.55});
+ cyl('avmid',r+.015,r+.015,15.2,16.5,ribbed('#a98a68',72),PAINT);
+ cyl('avlox',r,r,16.5,31.4,mottled('#a4724a',.3,1.9),{metalness:.35,roughness:.55,envMapIntensity:.55});
+ cyl('avtop',r+.02,r+.02,31.4,32.6,ribbed('#dfe1e4',72),PAINT);
+ pipe(K,r,2.5,3.2,17.6,.24,mat2('avpipe',{color:'#d5d7da',metalness:.2,roughness:.5}));
+ raceway(g,r,-.55,3.4,28.4,.15,mat2('avrace',{color:'#b59372',metalness:.25,roughness:.55}));
+ decal(textMat('ATLAS V','#f1ede6'),r,r,24.2,9.1,1.3,F);
+ for(let i=0;i<c.bo;i++)solid(K,c.gem?'gem63':'aj60',Math.PI/2+i*Math.PI*2/c.bo,r,.79,c.gem?20.1:17,2.6,1);
+ let h=52.4;
+ if(!c.crew&&c.fd>5){
+  // 5 m fairing: it swallows the whole Centaur, so it starts right above the first stage
+  cyl('av5ad',r,c.fd/2,32.6,34.6,ribbed('#dfe1e4',80),PAINT);h=c.h;
+  fairing(K,`av5f${h}`,c.fd/2,34.6,h,'#e6e8eb');decal(flagMat('US'),c.fd/2,c.fd/2,h-9.5,1.7,2.55,F);
+ }else{
+  cyl('avisa',r,rc,32.6,34.4,ribbed('#dfe1e4',64),PAINT);cyl('avis',rc,rc,34.4,36.4,ribbed('#e2e4e7',56),PAINT);
+  decal(flagMat('US'),rc,rc,35.4,.95,1.42,F);
+  // Centaur: thin steel balloon tank under white foam panels
+  const y1=c.crew?45.1:46;cyl(`avcen${y1}`,rc,rc,36.4,y1,mottled('#dcdcd8',.1,1.25),FOAM);
+  raceway(g,rc,-.55,36.6,y1-37,.11,mat2('cenrw',{color:'#d5d5d0',metalness:.05,roughness:.7}));
+  if(c.crew)starliner(K,y1,h,F);
+  else{h=c.h;cyl('av4ad',rc,c.fd/2,46,47.4,ribbed('#dfe1e4',64),PAINT);fairing(K,`av4f${h}`,c.fd/2,47.4,h,'#e6e8eb')}
+ }
+ g.userData={h,r:Math.max(r+(c.bo?1.75:0),c.fd/2||2.28),eng,fl:flames(g,eng)};return g;
+}
+/* Boeing Starliner on its adapter: aeroskirt, service module with four thruster pods, crew capsule */
+function starliner(K,y0,top,F){
+ const{g,add,cyl,decal}=K,R=2.28,ya=y0+.75,ys=ya+1.8,ym=top-3.05;
+ cyl('sladp',1.525,R*.985,y0,ya,ribbed('#c9ccd0',48),PAINT);
+ cyl('slskirt',R,R,ya,ys,(x,W,H,b,my,mx,l)=>{plain('#e4e6e9',.9)(x,W,H,b,my,mx,l);x.fillStyle=b?'#404040':'rgba(105,110,118,.4)';for(let i=0;i<8;i++)x.fillRect(i*W/8,0,2,H)},GLOSS,60);
+ cyl('slgap',R*.96,R*.96,ys,ys+.12,plain('#17181b'),PAINT);
+ cyl('slsm',R*.985,R*.985,ys+.12,ym,(x,W,H,b,my,mx,l)=>{plain('#e6e8ea')(x,W,H,b,my,mx,l);
+  // perforated dark band and rows of rivets
+  x.fillStyle=b?'#606060':'#26282c';x.fillRect(0,H*.1,W,H*.24);x.fillStyle=b?'#a0a0a0':'#b9bcc1';const q=H*.24/3;for(let j=0;j<3;j++)for(let i=0;i*q<W;i++){x.beginPath();x.arc((i+(j%2)/2)*q,H*.1+(j+.5)*q,q*.3,0,Math.PI*2);x.fill()}
+  x.fillStyle=b?'#b8b8b8':'rgba(70,75,82,.5)';for(let j=0;j<5;j++)for(let i=0;i<90;i++)x.fillRect(i*W/90,H*(.45+j*.12),2,2)},GLOSS,75);
+ const pod=mat2('slpod',{color:'#e4e6e9',metalness:.05,roughness:.45,envMapIntensity:.45}),noz=mat2('slnoz',{color:'#2a2b2f',metalness:.5,roughness:.5});
+ for(let i=0;i<4;i++){const a=Math.PI/4+.5+i*Math.PI/2,p=new T.Group(),bl=ym-ys;p.position.set(Math.sin(a)*R,ys+bl*.55,Math.cos(a)*R);p.rotation.y=a;
+  const sh=new T.CylinderGeometry(.34,.34,bl*.75,20);const b=new T.Mesh(sh,pod);b.scale.z=.9;p.add(b);const t=new T.Mesh(new T.SphereGeometry(.34,20,12),pod);t.position.y=bl*.375;t.scale.set(1,.7,.9);p.add(t);
+  for(const q of[-1,1]){const n=new T.Mesh(new T.CylinderGeometry(.09,.06,.1,14),noz);n.rotation.z=Math.PI/2;n.position.set(q*.35,.1,.08);p.add(n)}g.add(p)}
+ // capsule: dark base ring, blanketed cone, domed nose cover
+ const rt=1.02,yn=top-.72,yr=ym+.24,rr=R*.985;
+ add(new T.CylinderGeometry(rr*.985,rr,.24,72),mat2('slring',{color:'#1c1d20',metalness:.2,roughness:.6}),0,ym+.12);
+ cyl('slcone',rr*.98,rt,yr,yn,(x,W,H,b)=>{x.fillStyle=b?'#808080':'#d3d8dd';x.fillRect(0,0,W,H);
+  for(let j=0;j<7;j++)for(let i=0;i<40;i++){const v=hash(i,j+220);x.fillStyle=b?grey(118+v*20|0):`rgba(${v>.5?'255,255,255':'90,100,115'},${.05+v*.07})`;x.fillRect((i+(j%2)/2)*W/40,j*H/7,W/40-1,H/7-1)}
+  x.fillStyle=b?'#4c4c4c':'rgba(80,88,98,.45)';for(let j=1;j<7;j++)x.fillRect(0,j*H/7,W,2);
+  if(!b){x.fillStyle='#4a86cf';for(let i=0;i<44;i++)if(i%11<9)x.fillRect(i*W/44,H*.36,W/44*.62,H*.055);
+   x.fillStyle='#17181b';for(let i=0;i<3;i++)x.fillRect(W*(.02+i*.335),H*.87,W*.17,H*.13)}},{metalness:.02,roughness:.75,envMapIntensity:.4},80);
+ // windows sit flush on the sloping side
+ const wm=mat2('slwin',{color:'#0b0d12',metalness:.3,roughness:.12}),wf=mat2('slwinf',{color:'#24262a',metalness:.2,roughness:.6}),sl=Math.atan2(rr*.98-rt,yn-yr);
+ for(const da of[.62,-.62,2.4,-2.4]){const t=.42,rw=rr*.98+(rt-rr*.98)*t,a=F+da,p=new T.Group();p.position.set(Math.sin(a)*rw,yr+(yn-yr)*t,Math.cos(a)*rw);p.rotation.order='YXZ';p.rotation.y=a;p.rotation.x=-sl;
+  const f=new T.Mesh(new T.BoxGeometry(.44,.5,.06),wf);p.add(f);const w=new T.Mesh(new T.BoxGeometry(.3,.36,.08),wm);p.add(w);g.add(p)}
+ {const t=.25,q=.3/(yn-yr),R0=rr*.98,at=v=>R0+(rt-R0)*v;decal(flagMat('US'),at(t-q/2),at(t+q/2),yr+(yn-yr)*t,.42,.63,F)}
+ const pts=[new T.Vector2(rt,0)];for(let i=1;i<=14;i++){const a=i/14*Math.PI/2;pts.push(new T.Vector2(i==14?0:rt*Math.cos(a),.72*Math.sin(a)))}
+ add(new T.LatheGeometry(pts,56),mat2('slnose',{color:'#dfe3e7',metalness:.02,roughness:.6,envMapIntensity:.45}),0,yn);
+}
+/* payload fairing: cylinder and tangent ogive, halves meet at two seams */
+function fairing(K,key,fr,y0,top,col){const L=top-y0,cy=Math.max(.6,L-fr*2.9),pts=[new T.Vector2(fr,0)];for(let i=1;i<=6;i++)pts.push(new T.Vector2(fr,cy*i/6));noseProfile(pts,cy,fr,L-cy,0,20);
+ K.add(new T.LatheGeometry(pts,72),skinMat(key,skin(key,Math.PI*2*fr,L,22,(x,W,H,b,my,mx)=>{plain(col)(x,W,H,b,my,mx,L);seams(x,W,H,my,L,2.6,[],b?'#5a5a5a':'rgba(120,125,132,.28)',1);x.fillStyle=b?'#2a2a2a':'rgba(90,95,102,.65)';x.fillRect(W*.25,0,3,H);x.fillRect(W*.75,0,3,H)}),GLOSS),0,y0)}
+
+/* ---------- H3: golden foam tanks between ribbed cream sections, 2 or 3 LE-9 engines, 0/2/4 SRB-3 boosters ----------
+   cfg: en engines, bo boosters, long (63 m with the long fairing instead of 57 m) */
+function buildH3(s){
+ const K=kit(),{g,eng,add,cyl,decal}=K,c=s.cfg,r=2.6,F=.62,h=c.long?63:57,CR='#e0dcc0',GO='#d79a3c';
+ engines(g,eng,c.en==3?ringPos(3,1.32,Math.PI/3):[[-1.25,0],[1.25,0]],.34,.88,2.5,0,BELL());
+ add(new T.CylinderGeometry(r*.96,r*.96,.2,64),mat2('h3heat',{color:'#2a2b2f',metalness:.4,roughness:.65}),0,2.35);
+ cyl('h3skirt',r,r,2.3,4.4,plain('#e4e6e8',1),PAINT);
+ cyl('h3aft',r+.01,r+.01,4.4,6.6,ribbed(CR,90,1.1),PAINT);
+ cyl('h3lh2',r,r,6.6,24.6,mottled(GO,.24,3),FOAM);
+ cyl('h3int',r+.01,r+.01,24.6,27,ribbed(CR,90,1.2),PAINT);
+ cyl('h3lox',r,r,27,33.6,mottled(GO,.24,3.3),FOAM);
+ cyl('h3is',r+.01,r+.01,33.6,41,ribbed(CR,100,1.85),PAINT);
+ cyl('h3s2',r,r,41,44.8,mottled('#ddb878',.16,1.9),FOAM);
+ cyl('h3band',r-.03,r-.03,44.8,46,(x,W,H,b)=>{x.fillStyle=b?'#808080':'#24262a';x.fillRect(0,0,W,H);x.fillStyle=b?'#b0b0b0':'#b4b8bd';for(let i=0;i<16;i++)x.fillRect((i+.5)*W/16,H*.12,W/50,H*.76)},{metalness:.35,roughness:.5});
+ // feed line and cable ducts outside the tanks
+ pipe(K,r,2.45,5.4,28.4,.24,mat2('h3pipe',{color:'#cf9640',metalness:0,roughness:.85}));
+ for(const[a,y0,y1]of[[-.35,5,27],[-.75,5,44.4]])raceway(g,r,a,y0,y1-y0,.13,mat2('h3race',{color:'#4a4c50',metalness:.3,roughness:.6}));
+ decal(flagMat('JP'),r,r,30.6,1.7,2.55,F);decal(textMat('JAPAN','#1c1d20'),r,r,18.2,9.5,1.9,F);
+ fairing(K,`h3f${h}`,r,46,h,'#e7e9ec');
+ {const m=textMat('H3','#1c1d20');decal(m,r,r,48.2,2.6,1.3,F)}
+ for(let i=0;i<c.bo;i++)solid(K,'srb3',(c.bo==4?[.25,.75,1.25,1.75]:[.5,1.5])[i]*Math.PI,r,1.25,14.6,2.9,1);
+ g.userData={h,r:r+(c.bo?2.75:0),eng,fl:flames(g,eng)};return g;
+}
+/* The rocket's name says how it is built: "Atlas V N22" = no fairing, 2 boosters; "Atlas V 551" = 5 m fairing, 5 boosters;
+   "H3-30" = 3 engines, no boosters, "H3-24L" = 2 engines, 4 boosters, long fairing. Returns null for anything else. */
+function family(n){
+ let m=/^atlasv(n|4|5)?([0-5])?([12])?/.exec(n);
+ if(m){const t=m[1]||'4',bo=+(m[2]||0),crew=t=='n',h=crew?52.4:t=='5'?62.2:58.3;
+  return{hd:'av',hm:h,d:3.81,cfg:{crew,bo,fd:crew?0:t=='5'?5.4:4.2,gem:!crew,h},fact:crew?'Atlas V set up for Boeing’s Starliner crew capsule: two solid boosters, a twin-engine Centaur upper stage and no nose cone.':`Kerosene-fuelled first stage with a hydrogen-fuelled Centaur upper stage${bo?` and ${bo} solid booster${bo>1?'s':''}`:''}.`}}
+ m=/^h3(?:([23])([024]))?([slw])?/.exec(n);
+ if(m){const en=+(m[1]||2),bo=+(m[2]||0),long=m[3]?m[3]!='s':bo==4;
+  return{hd:'h3',hm:long?63:57,d:5.2,cfg:{en,bo,long},fact:`Japan’s main rocket, here with ${en} hydrogen-fuelled engines and ${bo||'no'} solid boosters.`}}
+ return null;
+}
+
 /* Free GPU buffers of something taken off screen. Shared geometries just get uploaded again when next drawn. */
 const trash=o=>o.traverse(n=>n.geometry&&n.geometry.dispose());
-const makeRocket=s=>s.hd&&HD[s.hd]?HD[s.hd]():buildGen(s);
+const makeRocket=s=>s.hd&&HD[s.hd]?HD[s.hd](s):buildGen(s);
 
 /* particles */
 const PV='attribute float sz;attribute float al;attribute vec3 cl;varying float va;varying vec3 vc;uniform float sc;void main(){va=al;vc=cl;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*sc/-mv.z;gl_Position=projectionMatrix*mv;}';

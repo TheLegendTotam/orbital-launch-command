@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://ll.thespacedevs.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbital Launch Command</title>
@@ -15,6 +15,7 @@
   <div>
     <h1>Orbital Launch <b>Command</b></h1>
     <p class="clock">UTC <b id="utc">--:--:--</b> · your time <b id="loc">--</b></p>
+    <p class="feed fallback" id="feed" role="status"><i aria-hidden="true"></i><span>Loading launch data…</span></p>
   </div>
   <a class="hero pn" id="hero" href="#globe">
     <span class="lbl">Next liftoff</span>
@@ -81,12 +82,13 @@
 </main>
 
 <footer>
-  <p>Schedule snapshot from Dec 15, 2026 (Space Launch Live, SpaceNexus). Launch dates slip all the time, so check the provider before you plan around one. "NET" means no earlier than.</p>
-  <p>Earth imagery: <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/">NASA Earth Observatory</a> (Blue Marble: Next Generation, December 2004, and Black Marble 2016 city lights), with <a href="https://www.naturalearthdata.com/">Natural Earth</a> coastlines (public domain) as a fallback; clouds are generated, and day and night shading follow the real position of the Sun. Rockets are detailed 3D models at roughly true size, built in the page (no photos or downloaded models). Sources: <a href="https://spacelaunchlive.com/">spacelaunchlive.com</a> · <a href="https://spacenexus.us/launches/worldwide/2026-12">spacenexus.us</a></p>
+  <p>Live schedule from <a href="https://thespacedevs.com/llapi">Launch Library 2</a> by The Space Devs, refreshed every 15 minutes. To load it, your browser contacts their server directly. If it can't be reached, the last saved schedule is shown instead. Launch dates slip all the time, so check the provider before you plan around one. "NET" means no earlier than.</p>
+  <p>Earth imagery: <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/">NASA Earth Observatory</a> (Blue Marble: Next Generation, December 2004, and Black Marble 2016 city lights), with <a href="https://www.naturalearthdata.com/">Natural Earth</a> coastlines (public domain) as a fallback; clouds are generated, and day and night shading follow the real position of the Sun. Rockets are detailed 3D models at roughly true size, built in the page (no photos or downloaded models).</p>
 </footer>
 
 <script src="vendor/three-r128.min.js"></script>
 <script src="data/land.js"></script>
+<script src="data/schedule.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

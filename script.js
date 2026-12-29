@@ -1,11 +1,10 @@
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const U=(m,d,h,mi)=>Date.UTC(2026,m-1,d,h,mi);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- data ---------- */
-const SITES={
+const KNOWN_SITES={
  vsfb:{n:'Vandenberg SFB',c:'California, USA',cc:'US',lat:34.7,lon:-120.6},
  sb:{n:'Starbase',c:'Texas, USA',cc:'US',lat:25.99,lon:-97.15},
  cape:{n:'Cape Canaveral / KSC',c:'Florida, USA',cc:'US',lat:28.5,lon:-80.6},
@@ -14,11 +13,16 @@ const SITES={
  shar:{n:'Satish Dhawan Space Centre',c:'Sriharikota, India',cc:'IN',lat:13.7,lon:80.2},
  tai:{n:'Taiyuan',c:'Shanxi, China',cc:'CN',lat:38.85,lon:111.6},
  hai:{n:'Haiyang Oriental Spaceport',c:'Shandong, China',cc:'CN',lat:36.7,lon:121.2},
- wen:{n:'Wenchang',c:'Hainan, China',cc:'CN',lat:19.6,lon:110.95}
+ wen:{n:'Wenchang',c:'Hainan, China',cc:'CN',lat:19.6,lon:110.95},
+ jiu:{n:'Jiuquan',c:'Gansu / Inner Mongolia, China',cc:'CN',lat:40.96,lon:100.3},
+ mah:{n:'Rocket Lab LC-1',c:'Mahia, New Zealand',cc:'NZ',lat:-39.26,lon:177.86},
+ and:{n:'Andøya Spaceport',c:'Norway',cc:'NO',lat:69.3,lon:16},
+ etl:{n:'Etlaq Spaceport',c:'Duqm, Oman',cc:'OM',lat:19.6,lon:57.7}
 };
 const W='#e9ecef',BK='#1d1f24',DK='#2c2f37',RD='#d23b3b';
 const R={
  f9:{n:'Falcon 9',hd:'f9',hm:70,d:3.7,st:[[45,W],[4.5,BK],[9,W]],fa:{h:13,d:5.2,c:W},legs:1,fins:1,fact:'Two stages; the first stage lands itself and flies again.'},
+ fh:{n:'Falcon Heavy',x:{en:{lay:[[1,0],[8,1.3]],rt:.15,re:.46,len:1.1},boEn:{re:1.3,len:1.5},boOff:Math.PI/2,soot:1,flag:'US',flagSeg:2,flagY:1.5},hm:70,d:3.7,st:[[42,W],[4,BK],[10,W]],fa:{h:13,d:5.2,c:W},bo:{n:2,d:3.7,h:42,c:W,nh:5,nc:W},legs:1,fins:1,fact:'Three Falcon 9 cores strapped together, 27 engines at liftoff.'},
  kin:{n:'Kinetica-1',x:{en:{lay:[[1,0]],rt:.35,re:.8,len:1.3},flag:'CN',flagSeg:2,flagY:1.2},hm:30,d:2.65,st:[[17,W],[1.2,'#2a5bd7'],[7,W]],fa:{h:5,d:2.65,c:W},fact:'Solid-fuel rocket from CAS Space, a Chinese Academy of Sciences spin-off.'},
  el:{n:'Electron',x:{en:{lay:[[1,0],[8,.4]],rt:.05,re:.13,len:.42},flag:'NZ',flagSeg:0,flagY:1.2},hm:18,d:1.2,st:[[12,DK],[.6,'#e2e2e2'],[2.4,DK]],fa:{h:2.5,d:1.2,c:DK},fact:'Carbon-composite rocket with 3D-printed, battery-pumped engines.'},
  a62:{n:'Ariane 62',x:{en:{lay:[[1,0]],rt:.45,re:1.05,len:2.6},boEn:{re:.75,len:1.6},boOff:Math.PI/2},hm:62,d:5.4,st:[[31,W],[3,'#3b3f48'],[10,W]],fa:{h:17,d:5.4,c:W},bo:{n:2,d:3.4,h:21,c:'#d9d9d9',nh:4,nc:'#2c2c30'},fact:'Europe’s big launcher in its two-booster setup.'},
@@ -30,24 +34,6 @@ const R={
  lm10a:{n:'Long March 10A',x:{en:{lay:[[1,0],[6,1.6]],rt:.2,re:.55,len:1.4},soot:1,flag:'CN',flagSeg:2,flagY:1.5},hm:67,d:5,st:[[38,W],[2,RD],[14,W]],fa:{h:12,d:5.2,c:W},legs:1,fact:'New Chinese heavy rocket designed for crewed Moon missions, here on a test flight.'},
  hyp3:{n:'Hyperbola-3',x:{en:{lay:[[1,0],[8,1.35]],rt:.15,re:.42,len:1.1},soot:1,flag:'CN',flagSeg:2,flagY:1.5},hm:69,d:4.2,st:[[44,W],[2,BK],[11,W]],fa:{h:11,d:4.2,c:W},legs:1,fins:1,fact:'i-Space’s reusable methane rocket, with a first stage designed to land.'}
 };
-const L=[
- {id:'kinetica-dec16',m:'Unknown payload',r:'kin',p:'CAS Space',s:'hai',t:U(12,16,3,15),st:'GO'},
- {id:'haste-blizzard',m:'HASTE · Blizzard',r:'el',p:'Rocket Lab',s:'wal',t:U(12,16,17,30),st:'GO'},
- {id:'ussf-491',m:'USSF-491',r:'f9',p:'SpaceX',s:'vsfb',t:U(12,17,2,21),st:'GO'},
- {id:'metop-sg-b1',m:'Metop-SG B1',r:'a62',p:'Arianespace',s:'kou',t:U(12,18,0,36),st:'GO'},
- {id:'lm6a-dec18',m:'Unknown payload',r:'lm6a',p:'CASC',s:'tai',t:U(12,18,17,10),st:'GO'},
- {id:'amazon-leo-lf04',m:'Amazon Leo (LF-04)',r:'f9',p:'SpaceX',s:'cape',t:U(12,19,8,53),st:'GO'},
- {id:'starlink-15-21',m:'Starlink Group 15-21',r:'f9',p:'SpaceX',s:'vsfb',t:U(12,19,16,35),st:'GO'},
- {id:'starship-16',m:'Starlink Group 31-3 (Flight 16)',r:'ss',p:'SpaceX',s:'sb',t:U(12,20,21,0),st:'GO'},
- {id:'lm8a-satnet',m:'SatNet LEO Group',r:'lm8a',p:'CASC',s:'wen',t:U(12,20,23,0),st:'TBC'},
- {id:'starlink-15-19',m:'Starlink Group 15-19',r:'f9',p:'SpaceX',s:'vsfb',t:U(12,22,20,16),st:'GO'},
- {id:'iride-1',m:'IRIDE 1',r:'vegc',p:'Avio',s:'kou',t:U(12,23,9,44),st:'GO'},
- {id:'globalstar',m:'Globalstar 2-R Mission 2',r:'f9',p:'SpaceX',s:'cape',net:'Dec 2026',st:'TBD'},
- {id:'vikram-1',m:'NILA III & SCOPE',r:'vik',p:'Skyroot Aerospace',s:'shar',net:'2026',st:'TBD'},
- {id:'lm10a-demo',m:'Demo flight',r:'lm10a',p:'CASC',s:'wen',net:'2026',st:'TBD'},
- {id:'hyperbola-3',m:'Demo flight',r:'hyp3',p:'i-Space',s:'wen',net:'2026',st:'TBD'},
- {id:'leidos-5',m:'HASTE · Leidos-5',r:'el',p:'Rocket Lab',s:'wal',net:'2026',st:'TBD'}
-];
 /* ---------- country flags: 16x11 pixel art (from pixel-launch-control), drawn once per country, reused as data: URLs (allowed by the CSP) ---------- */
 const FW=16,FH=11,WH='#f4f4f4';
 const tri=(f,a,b,c)=>{f(0,0,FW,4,a);f(0,4,FW,3,b);f(0,7,FW,4,c)};            // three horizontal bands
@@ -81,6 +67,8 @@ const FLAGS={
  UA:{n:'Ukraine',d:f=>{f(0,0,FW,6,'#0057b7');f(0,6,FW,5,'#ffd700')}}
 };
 const hasFlag=cc=>typeof cc=='string'&&Object.prototype.hasOwnProperty.call(FLAGS,cc);
+/* API country codes are untrusted: only codes we have a flag for survive. French Guiana flies the French flag. */
+const ccKey=v=>{v=typeof v=='string'?v.slice(0,4).trim().toUpperCase():'';if(v=='GF')v='FR';return hasFlag(v)?v:''};
 const FLG={};
 function flagURL(cc){
  if(FLG[cc])return FLG[cc];
@@ -106,15 +94,176 @@ function watchLink(l){
   note:'No official stream page on file for '+l.p+', so this searches YouTube. Streams may be unofficial.'};
 }
 
-const byId=Object.fromEntries(L.map(l=>[l.id,l]));
-const order=[...L].sort((a,b)=>(a.t||9e15)-(b.t||9e15));
+/* ---------- schedule state ---------- */
+let SITES={},L=[],byId={},order=[];
+function setData(list,sites){
+ SITES=sites;L=list;byId=Object.fromEntries(L.map(l=>[l.id,l]));
+ order=[...L].sort((a,b)=>(a.t||9e15)-(b.t||9e15));
+}
+const activeSites=()=>[...new Set(L.map(l=>l.s))];
+
+/* ---------- live data: Launch Library 2 (The Space Devs), free tier, no key (ported from pixel-launch-control) ----------
+   Everything from the API, the cache and the snapshot is treated as untrusted: text is cleaned and length-capped,
+   ids/keys are reduced to [a-z0-9-], numbers are range-checked, statuses come from a fixed list, and no API-provided
+   URLs or images are ever used. All text still goes through esc() or textContent when rendered. */
+const API='https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&mode=normal';
+/* Same key and format as pixel-launch-control on purpose: both sites share an origin on GitHub Pages, so they also share
+   one saved copy and one allowance of 15 requests an hour. Change compact() here and there together, or change this key. */
+const CACHE_KEY='plc-ll2-v1',TTL=15*60e3,FAIL_WAIT=5*60e3;
+const BAD_CH=c=>c<32||(c>=0x7f&&c<=0x9f)||(c>=0x200b&&c<=0x200f)||(c>=0x2028&&c<=0x202e)||(c>=0x2066&&c<=0x2069)||c==0xfeff; // control, zero-width and text-direction characters
+const clean=(s,n=90)=>typeof s=='string'?[...s.slice(0,1000)].filter(ch=>!BAD_CH(ch.codePointAt(0))).join('').replace(/\s+/g,' ').trim().slice(0,n):'';
+const norm=s=>clean(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const num=(v,lo,hi)=>{v=typeof v=='number'?v:parseFloat(v);return Number.isFinite(v)&&v>=lo&&v<=hi?v:null};
+const store={
+ get(){try{const v=JSON.parse(localStorage.getItem(CACHE_KEY));return v&&typeof v=='object'?v:null}catch(e){return null}},
+ set(v){try{localStorage.setItem(CACHE_KEY,JSON.stringify(v))}catch(e){}}
+};
+/* Keep only the fields we use, so the cache stays small. */
+const compact=x=>x&&typeof x=='object'?{id:x.id,slug:x.slug,name:x.name,net:x.net,np:x.net_precision&&x.net_precision.name,st:x.status&&x.status.abbrev,
+ lsp:x.launch_service_provider&&x.launch_service_provider.name,rn:x.rocket&&x.rocket.configuration&&x.rocket.configuration.name,
+ rf:x.rocket&&x.rocket.configuration&&x.rocket.configuration.full_name,mn:x.mission&&x.mission.name,
+ loc:x.pad&&x.pad.location&&x.pad.location.name,cty:x.pad&&x.pad.country&&x.pad.country.name,cc:x.pad&&x.pad.country&&x.pad.country.alpha_2_code,
+ lat:x.pad&&x.pad.latitude,lon:x.pad&&x.pad.longitude}:null;
+
+const SITE_ALIAS={vsfb:['Vandenberg'],sb:['Starbase'],cape:['Cape Canaveral','Kennedy Space Center'],wal:['Wallops'],kou:['Guiana','Kourou'],shar:['Satish Dhawan','Sriharikota'],
+ tai:['Taiyuan'],hai:['Haiyang'],wen:['Wenchang'],jiu:['Jiuquan'],mah:['Mahia','Onenui'],and:['Andøya','Andoya'],etl:['Etlaq','Duqm']};
+const ROCKET_ALIAS={f9:['Falcon 9'],fh:['Falcon Heavy'],kin:['Kinetica 1'],el:['Electron','HASTE'],a62:['Ariane 62'],lm6a:['Long March 6A'],ss:['Starship','Starship V2','Starship V3'],
+ lm8a:['Long March 8A'],vegc:['Vega C'],vik:['Vikram-1','Vikram-I'],lm10a:['Long March 10A'],hyp3:['Hyperbola-3']};
+/* Rockets without their own spec get a model from buildGen() with roughly the right shape:
+   [name test, height m, diameter m, colour, boosters [count, diameter, height], engines [count, ring radius share], legs] */
+const SHAPES=[[/newglenn/,98,7,W,0,[7,.62],1],[/soyuz/,46,2.95,'#b9beb8',[4,2.7,19],[4,.4]],[/vulcan/,62,5.4,W,[2,1.6,20],[2,.42]],[/atlasv/,52,3.8,'#b8733a',[2,1.6,17],[2,.42]],
+ [/^h3/,57,5.2,'#c87838',0,[3,.5]],[/^h2a/,53,4,'#c87838',[2,2.5,15]],[/lvm3/,43,4,W,[2,3.2,26],[2,.42]],[/gslv/,49,2.8,W,[4,2.1,20]],[/pslv/,44,2.8,W,[4,1,12]],[/sslv/,34,2,W],
+ [/longmarch5/,57,5,W,[4,3.35,27],[2,.42]],[/longmarch7/,53,3.35,W,[4,2.25,27],[2,.42]],[/longmarch12/,62,3.8,W,0,[4,.5]],[/longmarch[23]/,50,3.35,W,0,[4,.5]],[/longmarch11/,21,2,W],[/longmarch6/,29,3.35,W],[/longmarch/,50,3.35,W,0,[2,.42]],
+ [/zhuque3/,66,4.5,'#c4c8ce',0,[9,.68],1],[/zhuque/,49,3.35,W,0,[4,.5]],[/tianlong3/,71,3.8,W,0,[9,.68],1],[/ceres/,20,1.4,W],[/kuaizhou/,25,2.2,W],[/jielong/,31,2.65,W],[/gravity/,29,2.65,W,[4,2.65,18]],
+ [/ariane64/,62,5.4,W,[4,3.4,21]],[/neutron/,43,7,DK,0,[9,.68],1],[/antares/,42,3.9,W,0,[7,.62]],[/minotaur/,24,2.3,W],[/pegasus/,17,1.3,W],[/alpha/,29,2,DK,0,[4,.5]],[/rocket4/,19,1.8,W,0,[2,.42]],
+ [/angara/,55,2.9,W,[4,2.9,26]],[/proton/,58,4.1,W,[6,1.6,20],[6,.6]],[/epsilon/,27,2.6,W],[/kairos/,18,1.35,W],[/nuri|kslv/,47,3.5,W,0,[4,.5]],[/eris/,25,2,W,0,[4,.5]],[/spectrum/,28,2,W,0,[9,.68]],[/zephyr/,19,1.5,'#2c3d6e',0,[7,.62]]];
+const BANDS=['#2a5bd7','#d23b3b','#3b3f48','#ff7a1a','#6f82a3','#2c3d6e'];
+const STATUS={Go:'GO',TBC:'TBC',TBD:'TBD',Hold:'HOLD','In Flight':'FLY',Success:'DONE',Deployed:'DONE',Failure:'FAIL','Partial Failure':'PART'};
+const STATUS_TXT={GO:'Go for launch',TBC:'Time to be confirmed',TBD:'Date to be determined',HOLD:'On hold',FLY:'In flight',DONE:'Launched successfully',FAIL:'Launch failure',PART:'Partial failure',WAIT:'Scheduled time has passed, result not confirmed'};
+/* A launch whose time has passed without a result isn't "go" any more. */
+const stOf=(l,now=Date.now())=>l.t&&now-l.t>6e5&&(l.st=='GO'||l.st=='TBC'||l.st=='TBD')?'WAIT':l.st;
+/* Only these lift off on their own at T-0; a held or unconfirmed launch stays on its pad. */
+const flies=l=>l.st=='GO'||l.st=='FLY'||l.st=='DONE';
+const gone=l=>!!l.t&&Date.now()>l.t&&l.st!='HOLD';
+const findAlias=(table,test)=>Object.keys(table).find(k=>table[k].some(a=>test(norm(a))));
+
+function rocketKey(c){
+ const n=norm(c.rn),f=norm(c.rf);
+ const k=findAlias(ROCKET_ALIAS,a=>a==n||a==f||f.startsWith(a+'block'));
+ if(k)return k;
+ const id='x'+(f||n).slice(0,24);
+ if(!Object.prototype.hasOwnProperty.call(R,id)){
+  const hit=SHAPES.find(([re])=>re.test(n)||re.test(f)),[,hm,d,col,bo,en,legs]=hit||[0,40,3,W];
+  let b=bo;const h3=/^h3\d([24])/.exec(n);if(h3)b=[+h3[1],2.5,15];   // H3-22, H3-24: the last digit is the booster count
+  const fh=hm*.18,body=hm-fh,low=body*.62,band=BANDS[[...id].reduce((a,ch)=>a+ch.charCodeAt(0),0)%BANDS.length],r=d/2,re=en?r*Math.min(.3,1.5/en[0]):r*.5;
+  R[id]={n:clean(c.rn||c.rf,40)||'Unknown rocket',key:id,hm,d,st:[[low,col],[hm*.03,band],[body-low-hm*.03,col]],fa:{h:fh,d,c:col==DK?DK:W},
+   x:{en:{lay:[en?[en[0],r*en[1]]:[1,0]],rt:re*.4,re,len:Math.max(.5,re*1.9)},boOff:b&&b[0]==2?Math.PI/2:Math.PI/4},
+   fact:'Live listing from Launch Library 2. This rocket has no detailed model yet, so this is a generic one; '+(hit?'size and shape are approximate.':'its real size is unknown here.')};
+  if(b)R[id].bo={n:b[0],d:b[1],h:b[2],c:W,nh:b[1]*1.4,nc:W};
+  if(legs)R[id].legs=R[id].fins=1;
+ }
+ return id;
+}
+function siteKey(c,sites){
+ const loc=norm(c.loc),k=loc&&findAlias(SITE_ALIAS,a=>loc.includes(a));
+ if(k)return k;
+ const id='p'+(loc.slice(0,24)||'unknown');
+ if(!Object.prototype.hasOwnProperty.call(sites,id)){
+  const parts=clean(c.loc,80).split(',').map(s=>s.trim()).filter(Boolean);
+  sites[id]={n:parts[0]||'Unknown site',c:parts.slice(1).join(', ')||clean(c.cty,40)||'location unknown',cc:ccKey(c.cc),lat:num(c.lat,-90,90),lon:num(c.lon,-180,180)};
+ }
+ return id;
+}
+function netLabel(ms,prec){
+ const d=new Date(ms),M=d.toLocaleString('en-US',{month:'short',timeZone:'UTC'}),Y=d.getUTCFullYear(),p=norm(prec),q=p.match(/\d/);
+ if(p=='day')return `${M} ${d.getUTCDate()}, ${Y}`;
+ if(p=='month')return `${M} ${Y}`;
+ if(p.startsWith('quarter')&&q)return `Q${q[0]} ${Y}`;
+ if(p.startsWith('half')&&q)return `H${q[0]} ${Y}`;
+ return String(Y);
+}
+function mapLaunches(raw){
+ const sites={...KNOWN_SITES},out=[],seen=new Set();
+ if(!Array.isArray(raw))return null;
+ raw.slice(0,40).forEach((c,i)=>{
+  if(!c||typeof c!='object')return;
+  const ms=typeof c.net=='string'?Date.parse(c.net):NaN;if(!Number.isFinite(ms))return;
+  let id=clean(c.slug||c.id,200).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,80)||'launch-'+i;
+  while(seen.has(id))id+='-'+i;seen.add(id);
+  const exact=['second','minute','hour',''].includes(norm(c.np));
+  const name=clean(c.name,160),afterBar=name.includes('|')?name.split('|').slice(1).join('|').trim():'';
+  const l={id,m:clean(c.mn)||afterBar||'Unknown payload',r:rocketKey(c),p:clean(c.lsp,60)||'Unknown provider',s:siteKey(c,sites),st:typeof c.st=='string'&&Object.prototype.hasOwnProperty.call(STATUS,c.st)?STATUS[c.st]:'TBD'};
+  if(exact)l.t=ms;else l.net=netLabel(ms,c.np);
+  out.push(l);
+ });
+ return out.length?{list:out,sites}:null;
+}
+
+/* ---------- data feed: cache, rate limits, fallback ---------- */
+let feed={mode:'fallback',at:SNAP_AT,note:''},loading=false,refreshT=0,nextAt=0;
+const fStamp=t=>{const d=new Date(t),same=d.toDateString()==new Date().toDateString();
+ return same?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
+function showFeed(){
+ const el=$('#feed'),txt={live:`Live data · updated ${fStamp(feed.at)}`,cache:`Saved live data · updated ${fStamp(feed.at)}`,
+  fallback:`Offline schedule · saved ${new Date(feed.at).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`}[feed.mode]+(feed.note?` · ${feed.note}`:'');
+ el.className='feed '+feed.mode;const s=el.querySelector('span');if(s.textContent!=txt)s.textContent=txt;
+}
+function useData(raw,mode,at,note){
+ const m=mapLaunches(raw);if(!m)return false;
+ setData(m.list,m.sites);feed={mode,at,note:note||''};return true;
+}
+async function fetchLL2(){
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12e3);
+ try{
+  const r=await fetch(API,{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',headers:{Accept:'application/json'}});
+  if(r.status==429){
+   let s=num(r.headers.get('Retry-After'),1,86400);
+   if(!s){try{const j=await r.json(),mt=/(\d+)\s*second/i.exec(String(j&&j.detail));s=mt?num(mt[1],1,86400):null}catch(e){}}
+   return{limited:Math.max((s||0)*1e3,TTL)};
+  }
+  if(!r.ok)return{error:'HTTP '+r.status};
+  if(!/json/i.test(r.headers.get('Content-Type')||''))return{error:'unexpected response'};
+  const j=await r.json();
+  if(!j||!Array.isArray(j.results))return{error:'unexpected response'};
+  return{data:j.results.slice(0,40).map(compact)};
+ }catch(e){return{error:e&&e.name=='AbortError'?'timed out':'unreachable'}}
+ finally{clearTimeout(to)}
+}
+/* Delay is clamped to 30 s..1 h: browsers fire timers over ~24.8 days immediately, so an unclamped value could spin. */
+function schedule(at){nextAt=at;clearTimeout(refreshT);refreshT=setTimeout(load,Math.min(36e5,Math.max(30e3,at-Date.now())))}
+/* Saved data from an earlier visit, or null. Re-validated by mapLaunches like live data. */
+function readCache(){const c=store.get()||{},at=num(c.at,0,Date.now()+6e4);return{at,data:at&&Array.isArray(c.data)?c.data:null,until:Math.min(num(c.until,0,9e15)||0,Date.now()+864e5)}}
+/* Show saved data if it is newer than the built-in snapshot, otherwise the snapshot. */
+const useSaved=(c,note)=>{if(!(c.data&&c.at>SNAP_AT&&useData(c.data,'cache',c.at,note)))useData(SNAPSHOT,'fallback',SNAP_AT,note)};
+async function load(){
+ if(loading)return;loading=true;
+ try{
+  const c=readCache(),now=Date.now();
+  if(c.data&&now-c.at<TTL){ // fresh enough: no request (another tab may have just fetched it)
+   if(feed.at!==c.at||feed.note){useSaved(c);renderAll()}
+   return schedule(c.at+TTL);
+  }
+  if(c.until>now){ // still backing off after a rate limit or failure
+   useSaved(c,'live feed paused until '+fStamp(c.until));renderAll();
+   return schedule(c.until);
+  }
+  const res=await fetchLL2(),t=Date.now();
+  if(res.data&&useData(res.data,'live',t)){store.set({at:t,data:res.data});renderAll();return schedule(t+TTL)}
+  const until=t+(res.limited||FAIL_WAIT);
+  store.set({at:c.at,data:c.data,until});
+  useSaved(c,(res.limited?'rate limited':'live feed unavailable'+(res.error?` (${res.error})`:''))+', retrying '+fStamp(until));
+  renderAll();schedule(until);
+ }catch(e){console.error(e);schedule(Date.now()+FAIL_WAIT)}
+ finally{loading=false}
+}
+useSaved(readCache());   // first paint: saved data or the snapshot; load() goes live at the end of the script
 
 /* ---------- time ---------- */
 const p2=n=>String(n).padStart(2,'0');
 function cd(l,now){
  if(!l.t)return{txt:'NET '+l.net.toUpperCase(),c:'tbd'};
  let d=l.t-now;const neg=d<0;d=Math.abs(d);const s=Math.floor(d/1000),D=Math.floor(s/86400);
- return{txt:(neg?'T+':'T-')+(D?p2(D)+'D ':'')+p2(Math.floor(s/3600)%24)+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60),c:neg?'past':d<36e5?'soon':''};
+ return{txt:(neg?'T+':'T-')+(D?p2(D)+'D ':'')+p2(Math.floor(s/3600)%24)+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60),c:neg?(['WAIT','FAIL','PART','HOLD'].includes(stOf(l,now))?'tbd':'past'):d<36e5?'soon':''};
 }
 const fLoc=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 const fUtc=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
@@ -123,12 +272,13 @@ const upNext=k=>order.find(l=>l.s==k&&!(l.t&&l.t<Date.now()-6e5))||order.find(l=
 
 /* ---------- schedule list ---------- */
 let site=null,hov=null;
-$('#nsites').textContent=Object.keys(SITES).length;
 function renderList(){
+ if(site&&!L.some(l=>l.s==site)){site=null;G&&G.clearT()}
+ $('#nsites').textContent=activeSites().length;
  $('#clr').hidden=!site;$('#lt').textContent=site?`Launching from ${SITES[site].n}`:'All upcoming launches';
  const now=Date.now();
  $('#list').innerHTML=order.filter(l=>!site||l.s==site).map(l=>{const c=cd(l,now),S=SITES[l.s];
-  return `<li><a class="lr" href="#launch-${l.id}" data-s="${l.s}"><span><b>${esc(l.m)}</b> · ${esc(R[l.r].n)}<small>${esc(l.p)} · ${flag(S.cc)}${esc(S.n)}${l.t?' · '+esc(fLoc(l.t)):''}</small></span><span class="pill ${l.st}">${l.st}</span><span class="cd ${c.c}" data-cd="${l.id}">${c.txt}</span></a></li>`}).join('');
+  return `<li><a class="lr" href="#launch-${l.id}" data-s="${l.s}"><span><b>${esc(l.m)}</b> · ${esc(R[l.r].n)}<small>${esc(l.p)} · ${flag(S.cc)}${esc(S.n)}${l.t?' · '+esc(fLoc(l.t)):''}</small></span><span class="pill ${stOf(l,now)}">${stOf(l,now)}</span><span class="cd ${c.c}" data-cd="${l.id}">${c.txt}</span></a></li>`}).join('');
  if(G)G.labels();
 }
 $('#list').addEventListener('mouseover',e=>{const a=e.target.closest('.lr');hov=a?a.dataset.s:null});
@@ -304,7 +454,7 @@ const PAINT={metalness:.05,roughness:.58,envMapIntensity:.45},CARB={metalness:.3
 const finish=c=>lum(c)<.35?CARB:PAINT;
 const layout=E=>E.lay.flatMap(([n,rad])=>n==1&&!rad?[[0,0]]:ringPos(n,rad,E.off||0));
 function buildGen(s){
- const k=s.n.replace(/\W/g,''),g=new T.Group(),eng=[],r=s.d/2,C=Math.PI*s.d,X=s.x||{},add=(geo,m,y,px=0,pz=0)=>{const o=new T.Mesh(geo,m);o.position.set(px,y,pz);g.add(o);return o};
+ const k=s.key||s.n.replace(/\W/g,''),g=new T.Group(),eng=[],r=s.d/2,C=Math.PI*s.d,X=s.x||{},add=(geo,m,y,px=0,pz=0)=>{const o=new T.Mesh(geo,m);o.position.set(px,y,pz);g.add(o);return o};
  const E=X.en||{lay:[[1,0]],rt:r*.22,re:r*.55,len:Math.max(.6,r*.75)};
  engines(g,eng,layout(E),E.rt,E.re,E.len,0,BELL());
  let y=E.len*.92;const y0=y;
@@ -333,6 +483,8 @@ function buildGen(s){
  return g;
 }
 
+/* Free GPU buffers of something taken off screen. Shared geometries just get uploaded again when next drawn. */
+const trash=o=>o.traverse(n=>n.geometry&&n.geometry.dispose());
 const makeRocket=s=>s.hd&&HD[s.hd]?HD[s.hd]():buildGen(s);
 
 /* particles */
@@ -442,7 +594,7 @@ function initGlobe(){
   const sat=new T.Mesh(new T.SphereGeometry(.012,8,8),new T.MeshBasicMaterial({color:'#bff6ff'}));m.add(sat);rings.push({m,sat,rad,sp:.25+rings.length*.15})}
  /* liftoff: the rocket climbs off its pad, pitches over (east, or south from Vandenberg) and arcs
     up into space, leaving a glowing exhaust trail that fades once it is gone */
- function ascentDir(S,g){const n=pos(S.lat,S.lon,1),d=S==SITES.vsfb?pos(S.lat-.1,S.lon,1):pos(S.lat,S.lon+.1,1);return d.sub(n).applyQuaternion(g.quaternion.clone().invert()).setY(0).normalize()}
+ function ascentDir(k,S,g){const n=pos(S.lat,S.lon,1),d=k=='vsfb'?pos(S.lat-.1,S.lon,1):pos(S.lat,S.lon+.1,1);return d.sub(n).applyQuaternion(g.quaternion.clone().invert()).setY(0).normalize()}
  const FLY=18,FADE=3.5,Y=new T.Vector3(0,1,0);
  const path=(f,s,o)=>{const a=.42*(1-Math.pow(1-s,2.2)),th=.55*Math.pow(s,2.4),R_=1+a;return o.set(f.x*Math.sin(th)*R_,Math.cos(th)*R_-1,f.z*Math.sin(th)*R_)};
  const TRV='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -459,9 +611,9 @@ function initGlobe(){
   const fo=F.end?1-(F.u-F.end)/FADE:1;F.tr.material.uniforms.op.value=Math.max(0,fo)*.9;
   if(fo<=0){m.g.remove(F.tr);F.tr.geometry.dispose();F.tr.material.dispose();m.f=null;m.pop=0;m.dl=t;m.rid=null;setRk(k)}}
  /* markers */
- const M={},hits=[],up=new T.Vector3(0,1,0),cL=new T.Color('#3fe0ff'),cA=new T.Color('#ffb43a'),cW=new T.Color('#ffffff'),cR=new T.Color('#ff4d3d');let lastLv=-9;let ii=0;
+ const M={},hits=[],up=new T.Vector3(0,1,0),cL=new T.Color('#3fe0ff'),cA=new T.Color('#ffb43a'),cW=new T.Color('#ffffff'),cR=new T.Color('#ff4d3d');let lastLv=-9,ii=0,clock=0;
  const lab=$('#glabels');
- for(const k in SITES){const S=SITES[k],n=pos(S.lat,S.lon,1),g=new T.Group();g.position.copy(n);g.quaternion.setFromUnitVectors(up,n.clone().normalize());
+ function addSite(k){const S=SITES[k],n=pos(S.lat,S.lon,1),g=new T.Group();g.position.copy(n);g.quaternion.setFromUnitVectors(up,n.clone().normalize());
   const add=m=>{g.add(m);return m},bm=o=>new T.MeshBasicMaterial({color:'#3fe0ff',transparent:true,opacity:o,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false});
   const ring=add(new T.Mesh(new T.RingGeometry(.018,.025,32),bm(.9)));ring.rotation.x=-Math.PI/2;ring.position.y=.002;
   const pulse=add(new T.Mesh(new T.RingGeometry(.022,.026,32),bm(.8)));pulse.rotation.x=-Math.PI/2;pulse.position.y=.002;
@@ -471,12 +623,16 @@ function initGlobe(){
   earth.add(g);
   const b=document.createElement('button');b.className='gl';b.dataset.s=k;b.innerHTML=`<i class="hx"></i><span class="gn">${flag(S.cc)}${esc(S.n)}</span>`;lab.appendChild(b);
   if(hasFlag(S.cc))b.firstChild.style.setProperty('--fl',`url("${flagURL(S.cc)}")`);
-  M[k]={g,ring,pulse,beam,holder,b,rk:null,rid:null,pop:0,dl:.4+ii*.12,f:null,last:-99,live:0,dir:ascentDir(S,g),ph:ii++*1.7,o:null}}
+  M[k]={g,ring,pulse,beam,holder,b,rk:null,rid:null,pop:0,dl:clock+.4+(clock?0:ii*.12),f:null,last:-99,live:0,dir:ascentDir(k,S,g),ph:ii++*1.7,o:null}}
  lab.addEventListener('click',e=>{const b=e.target.closest('.gl');if(b)select(b.dataset.s)});
- function setRk(k){const m=M[k],nx=upNext(k),s=R[nx.r];if(m.rid==nx.r&&m.rk)return;if(m.rk)m.holder.remove(m.rk);const rk=makeRocket(s),H=.05+.07*Math.sqrt(s.hm/123);rk.scale.setScalar(H/rk.userData.h);m.holder.add(rk);m.rk=rk;m.rid=nx.r;m.H=H}
- for(const k in M)setRk(k);
- function labels(){const nx=nextL();for(const k in M){const m=M[k],n=L.filter(l=>l.s==k).length;m.b.querySelector('.hx').textContent=n;m.b.setAttribute('aria-label',`${SITES[k].n}, ${n} launches`);m.b.classList.toggle('nx',!!nx&&nx.s==k);m.b.classList.toggle('on',site==k);m.b.setAttribute('aria-pressed',site==k)}}
- labels();
+ function setRk(k){const m=M[k],nx=upNext(k),s=R[nx.r];if(m.rid==nx.r&&m.rk)return;if(m.rk){m.holder.remove(m.rk);trash(m.rk)}const rk=makeRocket(s),H=.05+.07*Math.sqrt(s.hm/123);rk.scale.setScalar(H/rk.userData.h);m.holder.add(rk);m.rk=rk;m.rid=nx.r;m.H=H}
+ /* match the markers to the current schedule: drop sites with no launches left, add new ones, show each site's next rocket */
+ function sync(){const on=activeSites().filter(k=>SITES[k].lat!=null&&SITES[k].lon!=null);
+  for(const k of Object.keys(M))if(!on.includes(k)){const m=M[k];earth.remove(m.g);trash(m.g);m.b.remove();hits.splice(hits.findIndex(h=>h.userData.k==k),1);delete M[k]}
+  for(const k of on){if(!Object.prototype.hasOwnProperty.call(M,k))addSite(k);if(!M[k].f)setRk(k)}
+  labels()}
+ function labels(){const nx=nextL();for(const k in M){const m=M[k],n=L.filter(l=>l.s==k).length;m.b.querySelector('.hx').textContent=n;m.b.setAttribute('aria-label',`${SITES[k].n}, ${n} launch${n==1?'':'es'}`);m.b.classList.toggle('nx',!!nx&&nx.s==k);m.b.classList.toggle('on',site==k);m.b.setAttribute('aria-pressed',site==k)}}
+ sync();
  /* controls */
  let yaw=0,pitch=.38,vy=0,vp=0,spin=RM?0:1,z=4.4,zt=4.4,tgt=null,dragging=false;
  {const s0=sunLocal(Date.now());yaw=Math.atan2(-s0.x,s0.z)+.5}
@@ -488,12 +644,11 @@ function initGlobe(){
   pinch:f=>{zt=Math.max(2.3,Math.min(6.5,zt/f))},
   up:(tap,e)=>{dragging=false;if(!tap)return;const b=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);const h=rc.intersectObjects(hits)[0];if(h)select(h.object.userData.k)}});
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- function focus(k){const n=pos(SITES[k].lat,SITES[k].lon,1),ty=Math.atan2(-n.x,n.z),tp=Math.atan2(n.y,Math.hypot(n.x,n.z));tgt={y:yaw+wrap(ty-yaw),p:Math.max(-1.25,Math.min(1.25,tp-.12))}}
+ function focus(k){if(!M[k])return;const n=pos(SITES[k].lat,SITES[k].lon,1),ty=Math.atan2(-n.x,n.z),tp=Math.atan2(n.y,Math.hypot(n.x,n.z));tgt={y:yaw+wrap(ty-yaw),p:Math.max(-1.25,Math.min(1.25,tp-.12))}}
  function fly(k,t){const m=M[k];if(!m||m.f||!m.rk)return;m.f={u:0,sc:m.rk.scale.x,end:0,tr:null};m.last=t??clock}
- let clock=0;
  /* a station is live from T-10 min to T+10 min; while the rocket is in that window after T-0 the climb
     replays every 25 s, so a visitor who arrives a few minutes late still sees it leave */
- function liveState(k,now){let st=0;for(const l of L)if(l.s==k&&l.t){const d=now-l.t;if(d>=0&&d<6e5)return 2;if(d<0&&d>-6e5)st=1}return st}
+ function liveState(k,now){let st=0;for(const l of L)if(l.s==k&&l.t&&flies(l)){const d=now-l.t;if(d>=0&&d<6e5)return 2;if(d<0&&d>-6e5)st=1}return st}
  const V=new T.Vector3(),Wn=new T.Vector3(),tmpQ=new T.Quaternion();
  function frame(dt,now,t){
   fit(r,cam,el);
@@ -524,7 +679,7 @@ function initGlobe(){
    m.b.style.transform=`translate(${x.toFixed(1)}px,${(y-6).toFixed(1)}px)`;m.b.style.opacity=face>.15?Math.min(1,(face-.15)*5)*m.pop:0;m.b.style.visibility=face>.15?'visible':'hidden';m.b.style.zIndex=Math.round(face*100);m.b.classList.toggle('hv',hov==k)}
   r.render(sc,cam);
  }
- return{frame,focus,fly,labels,clearT:()=>tgt=null};
+ return{frame,focus,fly,labels,sync,clearT:()=>tgt=null};
 }
 function select(k){site=k&&site==k?null:k;renderList();if(G){if(site)G.focus(site);else G.clearT()}}
 
@@ -535,27 +690,35 @@ function initLineup(){
  sc.add(new T.HemisphereLight('#a9d4ff','#1a1410',.75));const dl=new T.DirectionalLight('#ffe9cf',1.1);dl.position.set(-60,120,140);sc.add(dl);
  const rim=new T.DirectionalLight('#3fe0ff',.5);rim.position.set(80,40,-120);sc.add(rim);envFor(r,sc);
  starfield(sc,1200,3000,1.4);
- const os=[];let x=0;
- for(const l of order){const s=R[l.r],rk=makeRocket(s),w=Math.max(10,rk.userData.r*2+10);x+=w/2;rk.position.x=x;sc.add(rk);os.push({l,s,rk,x,ph:'idle',y:0,v:0,t0:0});x+=w/2}
- const tot=x,off=tot/2;for(const o of os){o.x-=off;o.rk.position.x=o.x}
- const plat=new T.Mesh(new T.BoxGeometry(tot+80,3,40),new T.MeshStandardMaterial({color:'#1b252e',metalness:.6,roughness:.5}));plat.position.y=-1.5;sc.add(plat);
- const gh=new T.GridHelper(Math.max(400,tot+400),Math.round(Math.max(400,tot+400)/10),'#1f6f86','#123544');gh.material.transparent=true;gh.material.opacity=.35;gh.position.y=.05;sc.add(gh);
- const stripe=new T.Mesh(new T.BoxGeometry(tot+80,.3,.6),new T.MeshBasicMaterial({color:'#ffb43a'}));stripe.position.set(0,.1,20);sc.add(stripe);
+ let os=[],row=null,sig='',fi=0,cx=0;
+ /* (re)build the row for the current schedule; keeps the selected launch in view */
+ function sync(){
+  const ns=order.map(l=>l.id+':'+l.r+':'+gone(l)).join();
+  if(ns==sig){order.forEach((l,i)=>os[i].l=l);return setFi(fi)}
+  const keep=os.length&&os[fi].l.id;sig=ns;if(row){sc.remove(row);trash(row)}
+  row=new T.Group();sc.add(row);os=[];let x=0;
+  for(const l of order){const s=R[l.r],rk=makeRocket(s),w=Math.max(10,rk.userData.r*2+10);x+=w/2;row.add(rk);os.push({l,s,rk,x,ph:'idle',y:0,v:0,t0:0});x+=w/2}
+  const tot=x;for(const o of os){o.x-=tot/2;o.rk.position.x=o.x;if(gone(o.l)){o.ph='done';o.rk.visible=false}}
+  const plat=new T.Mesh(new T.BoxGeometry(tot+80,3,40),platM);plat.position.y=-1.5;row.add(plat);
+  const gh=new T.GridHelper(Math.max(400,tot+400),Math.round(Math.max(400,tot+400)/10),'#1f6f86','#123544');gh.material.transparent=true;gh.material.opacity=.35;gh.position.y=.05;row.add(gh);
+  const stripe=new T.Mesh(new T.BoxGeometry(tot+80,.3,.6),stripeM);stripe.position.set(0,.1,20);row.add(stripe);
+  let i=os.findIndex(o=>o.l.id==keep);if(i<0)i=os.findIndex(o=>!gone(o.l));setFi(Math.max(0,i));cx=os[fi].x}
+ const platM=new T.MeshStandardMaterial({color:'#1b252e',metalness:.6,roughness:.5}),stripeM=new T.MeshBasicMaterial({color:'#ffb43a'});
  const F=new PS(sc,3000,1),S=new PS(sc,2500,0);
- for(const o of os)if(o.l.t&&Date.now()>o.l.t){o.ph='done';o.rk.visible=false}
- let fi=0,cx=os[0].x,free=null,dist=70,ty=30;
+ let free=null,dist=70,ty=30;
  dragger(cv,{down:()=>{free=cx},move:dx=>{free-=dx*dist/r._h*1.1;cx=free},up:()=>{if(free!==null){let b=0;os.forEach((o,i)=>{if(Math.abs(o.x-cx)<Math.abs(os[b].x-cx))b=i});free=null;setFi(b,true)}}});
  function setFi(i,scroll){fi=Math.max(0,Math.min(os.length-1,i));const o=os[fi];
   $('#lhud').innerHTML=`<b>${esc(o.s.n)}</b><span>${flag(SITES[o.l.s].cc)}${esc(o.l.m)} · ≈ ${o.s.hm} m tall</span><a href="#launch-${o.l.id}">Open briefing ▸</a>`;
   $$('.rc').forEach((c,j)=>c.classList.toggle('on',j==fi));if(scroll){const c=$$('.rc')[fi];c&&c.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest',inline:'center'})}}
- setFi(0);
+ sync();
  function frame(dt,now){fit(r,cam,el,[F,S]);const o=os[fi],h=o.rk.userData.h;
   if(free===null)cx+=(o.x-cx)*Math.min(1,dt*3);dist+=(Math.max(62,h*1.5)-dist)*Math.min(1,dt*2);ty+=(Math.max(14,h*.5)-ty)*Math.min(1,dt*2);
   cam.position.set(cx+dist*.18,ty*.55+6,dist);cam.lookAt(cx,ty,0);
   for(const q of os)stepRocket(q,dt,now,F,S,.35);F.step(dt);S.step(dt);r.render(sc,cam)}
- return{frame,setFi,os,all:()=>os.forEach((o,i)=>setTimeout(()=>launch(o),i*180)),reset:()=>{os.forEach(resetR);F.clear();S.clear()},launchId:id=>{const o=os.find(o=>o.l.id==id);o&&launch(o)},fi:()=>fi};
+ return{frame,setFi,sync,all:()=>os.forEach((o,i)=>setTimeout(()=>launch(o),i*180)),reset:()=>{os.forEach(resetR);F.clear();S.clear()},launchId:id=>{const o=os.find(o=>o.l.id==id);o&&launch(o)},fi:()=>fi};
 }
-$('#cards').innerHTML=order.map((l,i)=>`<a class="rc" href="#launch-${l.id}" data-i="${i}"><b>${esc(R[l.r].n)}</b><span>${esc(l.m)}</span>${hasFlag(SITES[l.s].cc)?`<span class="cc">${flag(SITES[l.s].cc)}${esc(FLAGS[SITES[l.s].cc].n)}</span>`:''}<span class="cd" data-cd="${l.id}"></span></a>`).join('');
+const renderCards=()=>$('#cards').innerHTML=order.map((l,i)=>`<a class="rc" href="#launch-${l.id}" data-i="${i}"><b>${esc(R[l.r].n)}</b><span>${esc(l.m)}</span>${hasFlag(SITES[l.s].cc)?`<span class="cc">${flag(SITES[l.s].cc)}${esc(FLAGS[SITES[l.s].cc].n)}</span>`:''}<span class="cd" data-cd="${l.id}"></span></a>`).join('');
+renderCards();
 $('#cards').addEventListener('mouseover',e=>{const c=e.target.closest('.rc');if(c&&LN)LN.setFi(+c.dataset.i)});
 $('#cards').addEventListener('focusin',e=>{const c=e.target.closest('.rc');if(c&&LN)LN.setFi(+c.dataset.i)});
 $('#pv').addEventListener('click',()=>LN&&LN.setFi(LN.fi()-1,true));
@@ -577,7 +740,7 @@ function initPad(){
  const F=new PS(sc,1800,1),S=new PS(sc,1800,0);
  let o=null,grp=null,ang=.6,a0=null,D=100,camY=30,ly=30,shk=0,beacon=null;
  dragger(cv,{move:dx=>{ang-=dx*.006},pinch:()=>{}});
- function set(l){if(grp)sc.remove(grp);grp=new T.Group();sc.add(grp);F.clear();S.clear();
+ function set(l){if(grp){sc.remove(grp);trash(grp)}grp=new T.Group();sc.add(grp);F.clear();S.clear();
   const s=R[l.r],rk=makeRocket(s),h=rk.userData.h,rr=rk.userData.r;grp.add(rk);
   const pad=new T.Mesh(new T.CylinderGeometry(rr+10,rr+13,1.6,48),new T.MeshStandardMaterial({color:'#5b6067',roughness:.8}));pad.position.y=-.75;grp.add(pad);
   const pit=new T.Mesh(new T.BoxGeometry(rr*2.2,.2,rr*6+8),new T.MeshBasicMaterial({color:'#07090b'}));pit.position.y=.06;grp.add(pit);
@@ -588,7 +751,7 @@ function initPad(){
   beacon=new T.Mesh(new T.SphereGeometry(.7,10,10),new T.MeshBasicMaterial({color:'#ff3030'}));beacon.position.set(tx,th+1,0);grp.add(beacon);
   o={l,s,rk,x:0,ph:'idle',y:0,v:0,t0:0,arm};
   D=h*1.3+30;camY=h*.3+4;ly=h*.45;sc.fog.near=D*1.6;sc.fog.far=D*7;
-  if(l.t&&Date.now()>l.t){o.ph='done';rk.visible=false}
+  if(gone(l)){o.ph='done';rk.visible=false}
   return o}
  function frame(dt,now){fit(r,cam,el,[F,S]);if(!o)return;
   if(!RM&&o.ph=='idle')ang+=dt*.06;
@@ -613,12 +776,16 @@ $('#sim').addEventListener('click',()=>{
  timers.push(setTimeout(()=>{$('#sim').disabled=false;$('#sim').textContent='↺ Reset pad'},7500));
 });
 $('#sog').addEventListener('click',()=>{if(!cur)return;const k=cur.s;location.hash='#globe';site=null;setTimeout(()=>select(k),50)});
-function openDetail(l){
- cur=l;clearT();const r=R[l.r],S=SITES[l.s];
+function fillInfo(l){
+ const r=R[l.r],S=SITES[l.s];
  $('#dp').textContent=l.p;$('#dm').textContent=`${r.n} · ${l.m}`;$('#df').textContent=r.fact;
  $('#dl').innerHTML=[['Launch site',`${S.n}, ${S.c}`,flag(S.cc)],['Your time',l.t?fLoc(l.t):'NET '+l.net],['UTC',l.t?fUtc(l.t):'Time not set yet'],
-  ['Status',{GO:'Go for launch',TBC:'Time to be confirmed',TBD:'Date to be determined'}[l.st]],['Height','≈ '+r.hm+' m']].map(([a,b,pre=''])=>`<dt>${a}</dt><dd>${pre}${esc(b)}</dd>`).join('');
+  ['Status',STATUS_TXT[stOf(l)]],['Height','≈ '+r.hm+' m']].map(([a,b,pre=''])=>`<dt>${a}</dt><dd>${pre}${esc(b)}</dd>`).join('');
  const w=watchLink(l),wa=$('#watch');wa.href=w.href;wa.textContent=w.txt;$('#wnote').textContent=w.note;
+ $('#sog').hidden=S.lat==null||S.lon==null;
+}
+function openDetail(l){
+ cur=l;clearT();fillInfo(l);
  $('#sim').disabled=false;$('#sim').textContent='▶ Simulate liftoff';
  if(T&&DARK){try{if(!PD)PD=initPad();const o=PD.set(l);if(o.ph=='done')$('#sim').textContent='↺ Reset pad'}catch(e){console.error(e)}}
  tick();window.scrollTo(0,0);
@@ -637,17 +804,27 @@ function route(){
 let prev=Date.now();
 function tick(){
  const now=Date.now();let fired=false;
- for(const l of L)if(l.t&&prev<l.t&&now>=l.t){fired=true;LN&&LN.launchId(l.id);G&&G.fly(l.s);if(cur==l&&PD){liftoffFX();launch(PD.o())}}
+ for(const l of L)if(l.t&&prev<l.t&&now>=l.t&&now-l.t<6e5&&flies(l)){fired=true;LN&&LN.launchId(l.id);G&&G.fly(l.s);if(cur==l&&PD){liftoffFX();launch(PD.o())}}
  prev=now;if(fired&&G)G.labels();
  $('#utc').textContent=new Date(now).toISOString().slice(11,19);
  $('#loc').textContent=new Date(now).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
  for(const el of $$('[data-cd]')){const c=cd(byId[el.dataset.cd],now);el.textContent=c.txt;el.className='cd '+c.c}
- const nx=nextL()||order[0],c=cd(nx,now);
- $('#hero').href='#launch-'+nx.id;$('#hcd').textContent=c.txt;$('#hm').textContent=`${nx.m} · ${R[nx.r].n} · ${SITES[nx.s].n}`;
+ const nx=nextL();
+ if(nx){const c=cd(nx,now);$('#hero').href='#launch-'+nx.id;$('#hcd').textContent=c.txt;$('#hm').textContent=`${nx.m} · ${R[nx.r].n} · ${SITES[nx.s].n}`}
+ else{$('#hero').href='#globe';$('#hcd').textContent='--:--:--';$('#hm').textContent='No upcoming launch has a set time yet'}
  if(cur){const d=cd(cur,now);$('#dcd').textContent=d.txt;$('#dcd').className='cd '+d.c}
 }
-renderList();route();tick();setInterval(tick,250);
+/* Redraw everything after the schedule changes, without resetting the launch the visitor is looking at. */
+function renderAll(){
+ G&&G.sync();renderList();renderCards();LN&&LN.sync();   // markers first: renderList() relabels them
+ if(cur){const old=cur,n=byId[cur.id];if(!n)route();else if(n.r!=old.r||gone(n)!=gone(old))openDetail(n);else{cur=n;fillInfo(n)}}
+ else if(location.hash.startsWith('#launch-'))route();
+ tick();showFeed();
+}
+renderList();route();tick();showFeed();setInterval(tick,250);
 addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()>=nextAt-1000)load()});
+load();
 if(!T){$('#gload').textContent='The 3D engine did not load. Check your connection and reload; the schedule still works.'}
 else setTimeout(()=>{
  try{initShared();G=initGlobe();renderList()}catch(e){console.error(e);$('#gload').textContent='3D view could not start on this device. The schedule still works.';return}
